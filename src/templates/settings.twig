@@ -1,0 +1,276 @@
+{% import "_includes/forms" as forms %}
+
+{#
+  Plugin settings.
+
+  Nothing here is marked required — a required rule makes savePluginSettings() fail wholesale, so
+  a fresh install could not save any setting until that one field was filled in.
+#}
+
+<h2>{{ 'Where Font Awesome comes from'|t('awesemo') }}</h2>
+
+{{ forms.selectField({
+    label: 'Source'|t('awesemo'),
+    instructions: 'One place decides which Font Awesome this site is on. Everything else — the picker, the class names it writes, the health checks — follows from this.'|t('awesemo'),
+    id: 'source',
+    name: 'source',
+    value: settings.source,
+    toggle: true,
+    targetPrefix: 'source-',
+    options: [
+        { label: 'CDN (free)'|t('awesemo'), value: 'cdn' },
+        { label: 'Font Awesome kit'|t('awesemo'), value: 'kit' },
+        { label: 'Self-hosted files'|t('awesemo'), value: 'local' },
+        { label: 'Loaded by the site itself'|t('awesemo'), value: 'none' },
+    ],
+}) }}
+
+<div id="source-cdn" class="{{ settings.source == 'cdn' ? '' : 'hidden' }}">
+    {{ forms.selectField({
+        label: 'CDN'|t('awesemo'),
+        id: 'cdnProvider',
+        name: 'cdnProvider',
+        value: settings.cdnProvider,
+        options: [
+            { label: 'jsDelivr'|t('awesemo'), value: 'jsdelivr' },
+            { label: 'cdnjs'|t('awesemo'), value: 'cdnjs' },
+        ],
+        instructions: 'Icon metadata — search terms, styles, SVG paths — is only published on jsDelivr, and cdnjs URLs need an exact version.'|t('awesemo'),
+    }) }}
+</div>
+
+<div id="source-kit" class="{{ settings.source == 'kit' ? '' : 'hidden' }}">
+    {{ forms.autosuggestField({
+        label: 'Kit code'|t('awesemo'),
+        id: 'kitCode',
+        name: 'kitCode',
+        value: settings.kitCode,
+        suggestEnvVars: true,
+        errors: settings.getErrors('kitCode'),
+        instructions: 'The code on its own — the `abc123def4` in `https://kit.fontawesome.com/abc123def4.js`.'|t('awesemo'),
+    }) }}
+</div>
+
+<div id="source-local" class="{{ settings.source == 'local' ? '' : 'hidden' }}">
+    {{ forms.autosuggestField({
+        label: 'Package path'|t('awesemo'),
+        id: 'localPath',
+        name: 'localPath',
+        value: settings.localPath,
+        suggestAliases: true,
+        errors: settings.getErrors('localPath'),
+        instructions: 'The unzipped Font Awesome package — the directory holding `css/`, `webfonts/` and, for search and SVG mode, `metadata/`.'|t('awesemo'),
+    }) }}
+
+    {{ forms.autosuggestField({
+        label: 'Package URL'|t('awesemo'),
+        id: 'localUrl',
+        name: 'localUrl',
+        value: settings.localUrl,
+        suggestAliases: true,
+        errors: settings.getErrors('localUrl'),
+        instructions: 'The URL that directory is served from.'|t('awesemo'),
+    }) }}
+</div>
+
+{{ forms.textField({
+    label: 'Version'|t('awesemo'),
+    id: 'version',
+    name: 'version',
+    value: settings.version,
+    size: 12,
+    errors: settings.getErrors('version'),
+    instructions: 'A line like `6`, or an exact release like `6.7.2`. A line keeps up with patch releases on its own; an exact version never moves.'|t('awesemo'),
+}) }}
+
+{% if versions|length %}
+    <div class="field">
+        <div class="heading"><label>{{ 'Published versions'|t('awesemo') }}</label></div>
+        <div class="input">
+            <p class="light">
+                {% for major, list in versions %}
+                    <strong>{{ major }}</strong>: {{ list|slice(0, 4)|join(', ') }}{% if not loop.last %} · {% endif %}
+                {% endfor %}
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+<div class="field">
+    <div class="heading"><label>{{ 'Resolves to'|t('awesemo') }}</label></div>
+    <div class="input">
+        <p class="light">
+            <strong>{{ source.label }}</strong><br>
+            {% for url in source.cssUrls %}<code>{{ url }}</code><br>{% endfor %}
+            {% for url in source.jsUrls %}<code>{{ url }}</code><br>{% endfor %}
+            {% if info.built %}
+                {{ '{count} icons catalogued.'|t('awesemo', { count: info.icons }) }}
+            {% else %}
+                {{ 'No catalogue built yet — visit Awesemo → Icons to build one.'|t('awesemo') }}
+            {% endif %}
+        </p>
+        {% for note in source.notes %}
+            <p class="warning">{{ note }}</p>
+        {% endfor %}
+    </div>
+</div>
+
+<hr>
+
+<h2>{{ 'Delivery'|t('awesemo') }}</h2>
+
+{{ forms.selectField({
+    label: 'Load Font Awesome'|t('awesemo'),
+    id: 'delivery',
+    name: 'delivery',
+    value: settings.delivery,
+    options: [
+        { label: 'Automatically, on every page'|t('awesemo'), value: 'auto' },
+        { label: 'Only where a template calls craft.awesemo.head()'|t('awesemo'), value: 'manual' },
+        { label: 'Never'|t('awesemo'), value: 'off' },
+    ],
+}) }}
+
+{{ forms.checkboxSelectField({
+    label: 'Stylesheets'|t('awesemo'),
+    id: 'cssFiles',
+    name: 'cssFiles',
+    values: settings.cssFiles,
+    options: [
+        { label: 'all — everything'|t('awesemo'), value: 'all' },
+        { label: 'solid'|t('awesemo'), value: 'solid' },
+        { label: 'regular'|t('awesemo'), value: 'regular' },
+        { label: 'brands'|t('awesemo'), value: 'brands' },
+    ],
+    instructions: 'Loading less is faster, and loading less than the site uses is a page of blank squares — the health screen checks which styles your content actually needs.'|t('awesemo'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Remove other copies of Font Awesome'|t('awesemo'),
+    id: 'dedupe',
+    name: 'dedupe',
+    on: settings.dedupe,
+    instructions: 'Strips Font Awesome stylesheets and kit scripts that something else put on the page. Two copies means the last one loaded owns the class names, and icons from the other version go blank.'|t('awesemo'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Preload the stylesheet'|t('awesemo'),
+    id: 'preload',
+    name: 'preload',
+    on: settings.preload,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Load the v4 shim stylesheet'|t('awesemo'),
+    id: 'loadV4Shim',
+    name: 'loadV4Shim',
+    on: settings.loadV4Shim,
+    instructions: 'For v4 markup Awesemo never sees — in a third-party template, or in JavaScript. Names written through Awesemo are resolved without it.'|t('awesemo'),
+}) }}
+
+<hr>
+
+<h2>{{ 'Rendering'|t('awesemo') }}</h2>
+
+{{ forms.selectField({
+    label: 'Render icons as'|t('awesemo'),
+    id: 'mode',
+    name: 'mode',
+    value: settings.mode,
+    options: [
+        { label: 'Web font — <i class="fa-solid fa-user">'|t('awesemo'), value: 'webfont' },
+        { label: 'Inline SVG — no stylesheet, no font download'|t('awesemo'), value: 'svg' },
+        { label: 'Sprite — one file, referenced by <use>'|t('awesemo'), value: 'sprite' },
+    ],
+    instructions: 'SVG and sprite modes need a catalogue built from metadata; without path data they fall back to the web font rather than rendering nothing.'|t('awesemo'),
+}) }}
+
+{{ forms.selectField({
+    label: 'Default style'|t('awesemo'),
+    id: 'defaultStyle',
+    name: 'defaultStyle',
+    value: settings.defaultStyle,
+    options: [
+        { label: 'solid', value: 'solid' },
+        { label: 'regular', value: 'regular' },
+        { label: 'light', value: 'light' },
+        { label: 'thin', value: 'thin' },
+        { label: 'duotone', value: 'duotone' },
+    ],
+    instructions: 'What `awesemo(\'user\')` means when nobody said which style.'|t('awesemo'),
+}) }}
+
+{{ forms.selectField({
+    label: 'Default family'|t('awesemo'),
+    id: 'defaultFamily',
+    name: 'defaultFamily',
+    value: settings.defaultFamily,
+    options: [
+        { label: 'classic', value: 'classic' },
+        { label: 'sharp', value: 'sharp' },
+        { label: 'duotone', value: 'duotone' },
+        { label: 'sharp-duotone', value: 'sharp-duotone' },
+    ],
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Resolve old names'|t('awesemo'),
+    id: 'resolveLegacyNames',
+    name: 'resolveLegacyNames',
+    on: settings.resolveLegacyNames,
+    instructions: 'Turns v4 and v5 names into their modern equivalents — `fa fa-thumbs-o-up` renders as `fa-regular fa-thumbs-up` instead of nothing.'|t('awesemo'),
+}) }}
+
+{{ forms.textField({
+    label: 'Fallback icon'|t('awesemo'),
+    id: 'fallbackIcon',
+    name: 'fallbackIcon',
+    value: settings.fallbackIcon,
+    placeholder: 'solid:circle-question',
+    instructions: 'Rendered when a name resolves to nothing. Leave empty to render nothing at all.'|t('awesemo'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Register a global icon() function'|t('awesemo'),
+    id: 'registerIconFunction',
+    name: 'registerIconFunction',
+    on: settings.registerIconFunction,
+    instructions: '`icon(\'user\')` as well as `awesemo(\'user\')`. Off by default — it is a common name, and a site with its own `icon()` macro would find this one shadowing it.'|t('awesemo'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Serve the sprite'|t('awesemo'),
+    id: 'spriteRoute',
+    name: 'spriteRoute',
+    on: settings.spriteRoute,
+    instructions: 'Adds `/awesemo/sprite.svg` to the site’s routes. Needed by sprite mode.'|t('awesemo'),
+}) }}
+
+<hr>
+
+<h2>{{ 'Catalogue'|t('awesemo') }}</h2>
+
+{{ forms.lightswitchField({
+    label: 'Allow custom icons'|t('awesemo'),
+    id: 'allowCustomIcons',
+    name: 'allowCustomIcons',
+    on: settings.allowCustomIcons,
+    instructions: 'Lets editors upload SVGs and use them alongside Font Awesome’s.'|t('awesemo'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Log unknown icon names'|t('awesemo'),
+    id: 'warnOnUnknownIcons',
+    name: 'warnOnUnknownIcons',
+    on: settings.warnOnUnknownIcons,
+}) }}
+
+{{ forms.textField({
+    label: 'Catalogue is stale after'|t('awesemo'),
+    id: 'catalogMaxAge',
+    name: 'catalogMaxAge',
+    value: settings.catalogMaxAge,
+    size: 10,
+    type: 'number',
+    instructions: 'Seconds. Only affects what the health screen says — nothing expires on its own.'|t('awesemo'),
+}) }}

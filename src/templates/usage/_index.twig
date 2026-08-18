@@ -1,0 +1,132 @@
+{% extends "_layouts/cp" %}
+
+{% set title = 'Usage'|t('awesemo') %}
+{% set selectedSubnavItem = 'usage' %}
+
+{% do craft.app.plugins.getPlugin('awesemo').delivery.registerCp() %}
+
+{% block actionButton %}
+    {% if canManage %}
+        <div class="buttons">
+            <button type="button" class="btn" id="awesemo-scan">{{ 'Scan the site'|t('awesemo') }}</button>
+            <button type="button" class="btn submit" id="awesemo-sprite">{{ 'Build the sprite'|t('awesemo') }}</button>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if usage is null %}
+        <div class="pane">
+            <p>{{ 'A scan reads every template on disk and every element’s content, and lists each icon it finds — including the names that no longer resolve to anything.'|t('awesemo') }}</p>
+        </div>
+    {% else %}
+        <div class="awesemo-summary">
+            <div class="awesemo-summary__item">
+                <span class="value">{{ usage.icons|length }}</span>
+                <span class="label">{{ 'Distinct icons'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="value">{{ usage.unknown|length }}</span>
+                <span class="label">{{ 'Unresolved names'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="value">{{ usage.templates }}</span>
+                <span class="label">{{ 'Templates read'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="value">{{ usage.elements }}</span>
+                <span class="label">{{ 'Content rows read'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="value">{{ usage.scannedAt|date('short') }}</span>
+                <span class="label">{{ 'Scanned'|t('awesemo') }}</span>
+            </div>
+        </div>
+
+        <div class="pane">
+            <h2>{{ 'Sprite'|t('awesemo') }}</h2>
+            <p class="light">
+                {% if sprite.built %}
+                    {{ '{size} · built {date}'|t('awesemo', { size: sprite.bytes|filesize, date: sprite.builtAt|date('short') }) }}
+                    — <a href="{{ sprite.url }}" target="_blank" rel="noreferrer">{{ 'view'|t('awesemo') }}</a>
+                {% else %}
+                    {{ 'Not built.'|t('awesemo') }}
+                {% endif %}
+                {% if mode == 'sprite' and not sprite.built %}
+                    <strong>{{ 'Sprite mode is on, so this needs building before icons will render.'|t('awesemo') }}</strong>
+                {% endif %}
+            </p>
+        </div>
+
+        <table class="data fullwidth">
+            <thead>
+                <tr>
+                    <th>{{ 'Icon'|t('awesemo') }}</th>
+                    <th>{{ 'Name'|t('awesemo') }}</th>
+                    <th>{{ 'Uses'|t('awesemo') }}</th>
+                    <th>{{ 'Where'|t('awesemo') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key, entry in usage.icons %}
+                    <tr>
+                        <td>
+                            {% if entry.known %}
+                                {{ craft.awesemo.render(key) }}
+                            {% else %}
+                                <span class="error">✕</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <code>{{ key }}</code>
+                            {% if not entry.known %}
+                                <span class="error">{{ 'written as “{written}”'|t('awesemo', { written: entry.written }) }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ entry.count }}</td>
+                        <td>
+                            {% for place in entry.places|slice(0, 6) %}
+                                {% if place.url %}
+                                    <a href="{{ place.url }}">{{ place.label }}</a>
+                                {% else %}
+                                    <span class="light">{{ place.label }}</span>
+                                {% endif %}
+                                {%- if not loop.last %}, {% endif %}
+                            {% endfor %}
+                            {% if entry.places|length > 6 %}
+                                <span class="light">{{ '+{count} more'|t('awesemo', { count: entry.places|length - 6 }) }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
+
+{% js %}
+    {% if canManage %}
+    function awesemoPost(button, action, done) {
+        button.classList.add('loading');
+
+        Craft.sendActionRequest('POST', action)
+            .then(function (response) {
+                button.classList.remove('loading');
+                Craft.cp.displayNotice(response.data.message);
+                if (done) done();
+            })
+            .catch(function (error) {
+                button.classList.remove('loading');
+                Craft.cp.displayError((error.response && error.response.data && error.response.data.message) || Craft.t('awesemo', 'That did not work.'));
+            });
+    }
+
+    document.getElementById('awesemo-scan').addEventListener('click', function () {
+        awesemoPost(this, 'awesemo/usage/scan', function () { window.location.reload(); });
+    });
+
+    document.getElementById('awesemo-sprite').addEventListener('click', function () {
+        awesemoPost(this, 'awesemo/usage/sprite');
+    });
+    {% endif %}
+{% endjs %}

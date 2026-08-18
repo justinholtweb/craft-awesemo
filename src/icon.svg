@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Awesemo">
+    <!--
+      A cardboard-box robot: the plugin does the tedious part of being Font Awesome for you.
+      One path, even-odd filled, so the eyes and the mouth are holes rather than a second colour —
+      which is what keeps it legible at 16px in the control panel nav.
+    -->
+    <path fill="currentColor" fill-rule="evenodd" d="
+        M21 28 H79 A6 6 0 0 1 85 34 V78 A6 6 0 0 1 79 84 H21 A6 6 0 0 1 15 78 V34 A6 6 0 0 1 21 28 Z
+        M43 52 A7 7 0 1 1 29 52 A7 7 0 1 1 43 52 Z
+        M71 52 A7 7 0 1 1 57 52 A7 7 0 1 1 71 52 Z
+        M34 66 H40 V74 H34 Z
+        M44 66 H56 V74 H44 Z
+        M60 66 H66 V74 H60 Z
+    "/>
+    <path fill="currentColor" d="M47 15 H53 V29 H47 Z"/>
+    <path fill="currentColor" d="M56 11 A6 6 0 1 1 44 11 A6 6 0 1 1 56 11 Z"/>
+</svg>

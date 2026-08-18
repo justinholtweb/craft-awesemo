@@ -1,0 +1,107 @@
+{% extends "_layouts/cp" %}
+{% import "_includes/forms" as forms %}
+
+{% set title = 'Icons'|t('awesemo') %}
+{% set selectedSubnavItem = 'icons' %}
+
+{% do view.registerAssetBundle('justinholtweb\\awesemo\\web\\assets\\browser\\BrowserAsset') %}
+{% do craft.app.plugins.getPlugin('awesemo').delivery.registerCp() %}
+
+{% block actionButton %}
+    {% if canManage %}
+        <div class="buttons">
+            <button type="button" class="btn submit" id="awesemo-build">
+                {{ info.built ? 'Rebuild catalogue'|t('awesemo') : 'Build catalogue'|t('awesemo') }}
+            </button>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="awesemo-summary">
+        <div class="awesemo-summary__item">
+            <span class="value">{{ info.version ?: source.version }}</span>
+            <span class="label">{{ 'Version'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="value">{{ info.icons }}</span>
+            <span class="label">{{ 'Icons'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="value">{{ info.shims }}</span>
+            <span class="label">{{ 'Legacy names'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="value">{{ info.hasPaths ? 'Yes'|t('awesemo') : 'No'|t('awesemo') }}</span>
+            <span class="label">{{ 'SVG path data'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="value">{{ info.builtAt ? info.builtAt|date('short') : '—' }}</span>
+            <span class="label">{{ 'Built'|t('awesemo') }}</span>
+        </div>
+    </div>
+
+    {% if not info.built %}
+        <div class="pane">
+            <p>{{ 'Nothing has been catalogued yet. Building reads the icon list for {label} — one download, a few seconds — and after that every picker in the control panel can search it.'|t('awesemo', { label: source.label }) }}</p>
+        </div>
+    {% endif %}
+
+    <div id="awesemo-browser" class="awesemo-browser">
+        <div>
+            <div class="awesemo-browser__controls">
+                <input type="text" class="text" data-awesemo-search placeholder="{{ 'Search {count} icons'|t('awesemo', { count: info.icons }) }}">
+
+                <div class="select">
+                    <select data-awesemo-style>
+                        <option value="">{{ 'All styles'|t('awesemo') }}</option>
+                        {% for style in styles %}
+                            <option value="{{ style }}">{{ style }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                {% if categories|length %}
+                    <div class="select">
+                        <select data-awesemo-category>
+                            <option value="">{{ 'All categories'|t('awesemo') }}</option>
+                            {% for category in categories %}
+                                <option value="{{ category }}">{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="awesemo-browser__grid" data-awesemo-grid></div>
+
+            <div class="awesemo-browser__footer">
+                <span class="light" data-awesemo-status></span>
+                <button type="button" class="btn hidden" data-awesemo-more>{{ 'Load more'|t('awesemo') }}</button>
+            </div>
+        </div>
+
+        <div class="awesemo-detail hidden" data-awesemo-detail></div>
+    </div>
+{% endblock %}
+
+{% js %}
+    new Awesemo.Browser('awesemo-browser');
+
+    {% if canManage %}
+    document.getElementById('awesemo-build').addEventListener('click', function () {
+        var button = this;
+        button.classList.add('loading');
+
+        Craft.sendActionRequest('POST', 'awesemo/icons/build', { data: { force: 1 } })
+            .then(function (response) {
+                Craft.cp.displayNotice(response.data.message);
+                window.location.reload();
+            })
+            .catch(function (error) {
+                button.classList.remove('loading');
+                Craft.cp.displayError((error.response && error.response.data && error.response.data.message) || Craft.t('awesemo', 'Could not build the catalogue.'));
+            });
+    });
+    {% endif %}
+{% endjs %}

@@ -1,0 +1,63 @@
+/* Awesemo — Icon field input. */
+
+.awesemo-field__row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--hairline-color, #d8d8d8);
+    border-radius: var(--small-border-radius, 3px);
+    margin-bottom: 0.35rem;
+    background: var(--white, #fff);
+}
+
+.awesemo-field__glyph {
+    cursor: move;
+    min-width: 1.5rem;
+    text-align: center;
+}
+
+.awesemo-field__icon {
+    font-size: 1.25rem;
+    color: var(--text-color, #3f4d5a);
+}
+
+.awesemo-field__name {
+    font-family: var(--mono-font, monospace);
+    font-size: 0.75rem;
+    color: var(--light-text-color, #606d7b);
+}
+
+.awesemo-field__options {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.awesemo-field__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--light-text-color, #606d7b);
+}
+
+.awesemo-field__actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+.awesemo-field__options + .awesemo-field__actions {
+    margin-left: 0;
+}
+
+.awesemo-field__empty {
+    margin: 0 0 0.5rem;
+}
+
+.awesemo-preview i,
+.awesemo-preview svg {
+    margin-right: 0.25rem;
+}

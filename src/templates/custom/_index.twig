@@ -1,0 +1,41 @@
+{% extends "_layouts/cp" %}
+
+{% set title = 'Custom icons'|t('awesemo') %}
+{% set selectedSubnavItem = 'custom' %}
+
+{% block actionButton %}
+    <a class="btn submit add icon" href="{{ url('awesemo/custom/new') }}">{{ 'New icon'|t('awesemo') }}</a>
+{% endblock %}
+
+{% block content %}
+    {% if icons is empty %}
+        <div class="pane">
+            <p>{{ 'Nothing uploaded yet. A custom icon is used exactly like a Font Awesome one — {code} in a template, or picked from any icon field.'|t('awesemo', { code: '`awesemo(\'custom:acme-logo\')`' }) }}</p>
+        </div>
+    {% else %}
+        <table class="data fullwidth">
+            <thead>
+                <tr>
+                    <th>{{ 'Icon'|t('awesemo') }}</th>
+                    <th>{{ 'Name'|t('awesemo') }}</th>
+                    <th>{{ 'Label'|t('awesemo') }}</th>
+                    <th>{{ 'Keywords'|t('awesemo') }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for icon in icons %}
+                    <tr>
+                        <td style="font-size: 1.5rem;">{{ craft.awesemo.render('custom:' ~ icon.name) }}</td>
+                        <td><code>custom:{{ icon.name }}</code></td>
+                        <td><a href="{{ url('awesemo/custom/' ~ icon.id) }}">{{ icon.label }}</a></td>
+                        <td class="light">{{ icon.keywords|join(', ') }}</td>
+                        <td class="thin">
+                            <a class="btn small" href="{{ url('awesemo/custom/' ~ icon.id) }}">{{ 'Edit'|t('awesemo') }}</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

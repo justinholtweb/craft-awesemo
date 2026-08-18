@@ -1,0 +1,92 @@
+/*
+ * Awesemo — standalone icon rules.
+ *
+ * Only loaded when icons render as SVG and no Font Awesome stylesheet is on the page. Deliberately
+ * a subset: sizing, fixed width, the transforms and the animations that Awesemo's own render
+ * options can produce, and nothing else. If the real stylesheet is present this file is never
+ * registered, so there is nothing here to conflict with it.
+ */
+
+.awesemo-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    overflow: visible;
+    fill: currentColor;
+}
+
+.awesemo-icon.fa-fw { width: 1.25em; }
+.awesemo-icon.fa-border {
+    border: 0.08em solid #eee;
+    border-radius: 0.1em;
+    padding: 0.2em 0.25em 0.15em;
+}
+.awesemo-icon.fa-pull-left { float: left; margin-right: 0.3em; }
+.awesemo-icon.fa-pull-right { float: right; margin-left: 0.3em; }
+.awesemo-icon.fa-inverse { color: #fff; }
+
+.awesemo-icon.fa-2xs { font-size: 0.625em; vertical-align: 0.1em; }
+.awesemo-icon.fa-xs { font-size: 0.75em; vertical-align: 0.125em; }
+.awesemo-icon.fa-sm { font-size: 0.875em; vertical-align: 0.05em; }
+.awesemo-icon.fa-lg { font-size: 1.25em; vertical-align: -0.075em; }
+.awesemo-icon.fa-xl { font-size: 1.5em; vertical-align: -0.125em; }
+.awesemo-icon.fa-2xl { font-size: 2em; vertical-align: -0.1875em; }
+.awesemo-icon.fa-2x { font-size: 2em; }
+.awesemo-icon.fa-3x { font-size: 3em; }
+.awesemo-icon.fa-4x { font-size: 4em; }
+.awesemo-icon.fa-5x { font-size: 5em; }
+.awesemo-icon.fa-6x { font-size: 6em; }
+.awesemo-icon.fa-7x { font-size: 7em; }
+.awesemo-icon.fa-8x { font-size: 8em; }
+.awesemo-icon.fa-9x { font-size: 9em; }
+.awesemo-icon.fa-10x { font-size: 10em; }
+
+.awesemo-icon.fa-rotate-90 { transform: rotate(90deg); }
+.awesemo-icon.fa-rotate-180 { transform: rotate(180deg); }
+.awesemo-icon.fa-rotate-270 { transform: rotate(270deg); }
+.awesemo-icon.fa-rotate-by { transform: rotate(var(--fa-rotate-angle, 0deg)); }
+.awesemo-icon.fa-flip-horizontal { transform: scale(-1, 1); }
+.awesemo-icon.fa-flip-vertical { transform: scale(1, -1); }
+.awesemo-icon.fa-flip-both { transform: scale(-1, -1); }
+
+.awesemo-icon.fa-spin { animation: awesemo-spin 2s linear infinite; }
+.awesemo-icon.fa-spin-pulse { animation: awesemo-spin 1s steps(8) infinite; }
+.awesemo-icon.fa-spin-reverse { animation-direction: reverse; }
+.awesemo-icon.fa-beat { animation: awesemo-beat 1s ease-in-out infinite; }
+.awesemo-icon.fa-fade { animation: awesemo-fade 1s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.awesemo-icon.fa-bounce { animation: awesemo-bounce 1s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+.awesemo-icon.fa-shake { animation: awesemo-shake 1s linear infinite; }
+
+/* A spinning icon is decoration, and decoration stops when the reader has asked it to. */
+@media (prefers-reduced-motion: reduce) {
+    .awesemo-icon {
+        animation-delay: -1ms !important;
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0ms !important;
+    }
+}
+
+@keyframes awesemo-spin { to { transform: rotate(360deg); } }
+@keyframes awesemo-beat { 0%, 90% { transform: scale(1); } 45% { transform: scale(1.25); } }
+@keyframes awesemo-fade { 50% { opacity: 0.4; } }
+@keyframes awesemo-bounce {
+    0%, 10%, 43%, 70%, 100% { transform: scale(1) translateY(0); }
+    30% { transform: scale(1, 1.1) translateY(-0.4em); }
+    50% { transform: scale(1.05, 0.95) translateY(0); }
+}
+@keyframes awesemo-shake {
+    0%, 100% { transform: rotate(-9deg); }
+    8%, 24%, 40%, 56% { transform: rotate(15deg); }
+    16%, 32%, 48%, 64% { transform: rotate(-18deg); }
+    72% { transform: rotate(12deg); }
+    84% { transform: rotate(-12deg); }
+}
+
+/* An upload that has not been found, or a web-font render of something with no glyph. */
+.awesemo-missing {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+}

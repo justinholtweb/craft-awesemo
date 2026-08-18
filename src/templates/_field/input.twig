@@ -1,0 +1,24 @@
+{#
+  The Icon field's input.
+
+  Initialised from here rather than by a DOM scan: Matrix blocks and slide-outs create fields long
+  after page load, and a one-time scan misses every one of them.
+#}
+{% do craft.app.plugins.getPlugin('awesemo').delivery.registerCp() %}
+
+<div id="{{ id }}" class="awesemo-field">
+    <input type="hidden" name="{{ name }}" value="{{ value }}" data-awesemo-value>
+
+    <div class="awesemo-field__list" data-awesemo-list></div>
+
+    <button type="button" class="btn add icon" data-awesemo-add>{{ 'Choose an icon'|t('awesemo') }}</button>
+</div>
+
+{% js %}
+    new Awesemo.IconInput({{ namespacedId|json_encode|raw }}, {{ {
+        multiple: multiple,
+        max: config.max ?? 0,
+        styles: config.styles ?? [],
+        showOptions: config.showOptions ?? false,
+    }|json_encode|raw }});
+{% endjs %}

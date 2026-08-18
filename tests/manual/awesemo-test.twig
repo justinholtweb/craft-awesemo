@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head>
+<title>Awesemo test</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<script src="https://kit.fontawesome.com/somebodyelse.js"></script>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<p id="a">{{ awesemo("user") }}</p>
+<p id="b">{{ awesemo("fa fa-thumbs-o-up") }}</p>
+<p id="c">{{ awesemo("brands:github", { size: "2x", label: "GitHub" }) }}</p>
+<p id="d">{{ awesemo("star", { mode: "svg" }) }}</p>
+<p id="e">{{ awesemo("star", { mode: "sprite" }) }}</p>
+<p id="f">{{ "<i class=\"fa-solid fa-user\"></i>"|awesemoIcons({ mode: "svg" }) }}</p>
+<p id="g">{{ craft.awesemo.version() }} / {{ craft.awesemo.exists("user") ? "yes" : "no" }}</p>
+</body></html>

@@ -1,0 +1,41 @@
+{% import "_includes/forms" as forms %}
+
+{{ forms.textField({
+    label: 'Default icon'|t('awesemo'),
+    id: 'defaultIcon',
+    name: 'defaultIcon',
+    value: field.defaultIcon,
+    placeholder: 'solid:star',
+    instructions: 'Pre-selected on new entries only — changing it never rewrites entries that already exist.'|t('awesemo'),
+}) }}
+
+{% if styles|length %}
+    {{ forms.checkboxSelectField({
+        label: 'Styles authors may choose'|t('awesemo'),
+        id: 'allowedStyles',
+        name: 'allowedStyles',
+        values: field.allowedStyles,
+        options: styles|map(style => { label: style, value: style }),
+        instructions: 'Leave all unchecked for no restriction.'|t('awesemo'),
+    }) }}
+{% endif %}
+
+{{ forms.lightswitchField({
+    label: 'Let authors set size and fixed width'|t('awesemo'),
+    id: 'showOptions',
+    name: 'showOptions',
+    on: field.showOptions,
+    instructions: 'Off keeps the field to one decision: which icon. On is for the places where an author genuinely needs the icon bigger.'|t('awesemo'),
+}) }}
+
+{% if multiple %}
+    {{ forms.textField({
+        label: 'Maximum icons'|t('awesemo'),
+        id: 'maxIcons',
+        name: 'maxIcons',
+        value: field.maxIcons,
+        size: 5,
+        type: 'number',
+        instructions: '0 for no limit.'|t('awesemo'),
+    }) }}
+{% endif %}
