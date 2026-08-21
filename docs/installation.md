@@ -31,7 +31,7 @@ Awesemo is free. There are no editions and no licence key.
 Awesemo starts serving **Font Awesome 6 Free from jsDelivr**, on every front-end request, and
 removes any other copy of Font Awesome it finds in the response. If the site had no Font Awesome
 before, it has one now. If the site already loaded its own, read
-[Sites that already load Font Awesome](#sites-that-already-load-font-awesome) before you do
+**Sites that already load Font Awesome**, below, before you do
 anything else.
 
 Nothing is rewritten on the way in. Awesemo never edits your content or your templates — the
@@ -99,5 +99,5 @@ fail on warnings too.
 
 ## Next
 
-- [Configuration](configuration) — the source, the render mode and every other setting
-- [Usage](usage) — Twig, fields, rich text, custom icons and the console
+- [Configuration](https://justinholt.com/plugins/craft-awesemo/docs/configuration) — the source, the render mode and every other setting
+- [Usage](https://justinholt.com/plugins/craft-awesemo/docs/usage) — Twig, fields, rich text, custom icons and the console

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<!-- handmade: hand-tuned deck -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Awesemo — Plugin Store promos</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --charcoal: #0f0f1a;
+    --charcoal-light: #1a1a2e;
+    --charcoal-lighter: #252540;
+    --accent: #4C7DDA;
+    --accent-light: #7BA3EC;
+    --gold: #FFC861;
+    --red: #E8443A;
+    --off-white: #f0f0f5;
+  }
+
+  html { background: #000; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: var(--off-white);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- slide shell ---------------------------------------------------- */
+  .slide {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 85% 15%, rgba(76, 125, 218, 0.24) 0%, transparent 40%),
+      radial-gradient(ellipse at 65% 5%,  rgba(123, 163, 236, 0.14) 0%, transparent 35%),
+      radial-gradient(ellipse at 15% 85%, rgba(255, 200, 97, 0.07) 0%, transparent 40%),
+      radial-gradient(ellipse at 35% 95%, rgba(76, 125, 218, 0.09) 0%, transparent 35%),
+      linear-gradient(135deg, #0f0f1a 0%, #101725 30%, #121b2c 60%, #0f0f1a 100%);
+  }
+
+  /* Oversized watermark, echoing the app icon */
+  .slide::after {
+    content: '';
+    position: absolute;
+    top: -18%;
+    left: -12%;
+    width: 1180px;
+    height: 1180px;
+    background: url('assets/watermark.svg') no-repeat center / contain;
+    opacity: 0.05;
+    pointer-events: none;
+  }
+
+  /* Hairline along the top edge */
+  .slide::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light), var(--gold), var(--accent));
+    z-index: 5;
+  }
+
+  .inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 118px 130px;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ---- type ------------------------------------------------------------ */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 245, 0.62);
+    margin-bottom: 34px;
+  }
+  .eyebrow .rule {
+    width: 58px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent-light);
+  }
+
+  h1, h2 {
+    font-family: 'Jersey 20', sans-serif;
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: 0.005em;
+  }
+
+  .gradient-text {
+    background: linear-gradient(100deg, #4C7DDA 0%, #7BA3EC 38%, #FFC861 68%, #4C7DDA 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .lede {
+    font-size: 34px;
+    line-height: 1.5;
+    color: rgba(240, 240, 245, 0.72);
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+
+  /* ---- cover slide ----------------------------------------------------- */
+  .cover .inner { gap: 90px; }
+  .cover .copy { flex: 1 1 auto; }
+  .cover h1 { font-size: 210px; margin-bottom: 26px; }
+  .cover .tagline {
+    font-family: 'Jersey 20', sans-serif;
+    font-size: 60px;
+    line-height: 1.02;
+    color: var(--off-white);
+    margin-bottom: 40px;
+    max-width: 15ch;
+  }
+  .cover .lede { max-width: 27ch; font-size: 30px; }
+
+  .cover .mark {
+    flex: 0 0 auto;
+    width: 460px;
+    height: 460px;
+    filter: drop-shadow(14px 14px 0 rgba(0, 0, 0, 0.35));
+  }
+  .cover .mark img { width: 100%; height: 100%; display: block; }
+
+  .badges { display: flex; gap: 16px; margin-top: 52px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 26px;
+    font-size: 22px;
+    font-weight: 500;
+    color: rgba(240, 240, 245, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 999px;
+  }
+  .badge .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent-light);
+  }
+  .badge.free .dot { background: var(--gold); }
+
+  /* ---- the before/after statement -------------------------------------- */
+  .statement .inner { flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .statement .eyebrow { justify-content: center; }
+  .swap { display: flex; flex-direction: column; align-items: center; gap: 22px; margin-top: 8px; }
+  .swap .caption {
+    font-size: 26px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 245, 0.42);
+  }
+  .swap .before {
+    font-size: 52px;
+    white-space: nowrap;
+    color: rgba(240, 240, 245, 0.34);
+    letter-spacing: 0.01em;
+  }
+  .swap .arrow {
+    width: 4px;
+    height: 62px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(123,163,236,0.15), var(--accent-light));
+    position: relative;
+  }
+  .swap .arrow::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: -4px;
+    width: 18px; height: 18px;
+    transform: translateX(-50%) rotate(45deg);
+    border-right: 4px solid var(--accent-light);
+    border-bottom: 4px solid var(--accent-light);
+    border-radius: 2px;
+  }
+  .swap .after {
+    font-size: 118px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+  .statement .lede { margin-top: 40px; max-width: 38ch; font-size: 32px; }
+
+  /* ---- feature slides -------------------------------------------------- */
+  .feature .inner { align-items: center; }
+  .feature .copy { width: 780px; flex: 0 0 780px; }
+  .feature h2 { font-size: 108px; margin-bottom: 30px; }
+  .feature .lede { max-width: 21ch; }
+
+  .points {
+    list-style: none;
+    margin-top: 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .points li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    font-size: 25px;
+    line-height: 1.4;
+    color: rgba(240, 240, 245, 0.6);
+  }
+  .points li .tick {
+    flex: 0 0 auto;
+    margin-top: 9px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent-light);
+  }
+  /* The li is a flex container, so an inline <span class="mono"> or <em> left loose in the
+     text becomes a sibling flex item and picks up the 16px gap on both sides. Every point
+     keeps its text in one .t. */
+  .points li .t { flex: 1 1 auto; }
+
+  /* Right-hand panel shared by the source, picker, mode and shim slides */
+  .panel {
+    position: absolute;
+    top: 50%;
+    left: 900px;
+    right: 130px;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* ---- source rows / mode rows ----------------------------------------- */
+  .token-row {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 30px 38px;
+    border-radius: 16px;
+    background: rgba(37, 37, 64, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .token-row .fmt { font-size: 30px; color: rgba(240, 240, 245, 0.55); flex: 0 0 300px; }
+  .token-row .to { color: var(--accent-light); font-size: 30px; flex: 0 0 auto; }
+  .token-row .val { font-size: 29px; color: var(--off-white); flex: 1 1 auto; }
+
+  /* The source rows carry a phrase; the label column is narrower and nothing wraps. */
+  .sources .token-row .fmt { flex: 0 0 230px; }
+  .sources .token-row .val { font-size: 26px; white-space: nowrap; }
+
+  /* The render-mode rows carry markup rather than a phrase, so the label column gives way. */
+  .modes .token-row .fmt { flex: 0 0 175px; }
+  .modes .token-row .val { font-size: 25px; white-space: nowrap; }
+  .token-row.live { border-color: rgba(76, 125, 218, 0.55); background: rgba(76, 125, 218, 0.16); }
+  .token-row.live .val { color: var(--gold); }
+
+  /* ---- the four places an author writes -------------------------------- */
+  .places { display: flex; flex-wrap: wrap; gap: 22px; }
+  .place {
+    flex: 1 1 calc(50% - 11px);
+    padding: 36px 34px;
+    border-radius: 18px;
+    background: rgba(37, 37, 64, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .place .where {
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--off-white);
+    margin-bottom: 14px;
+  }
+  .place .what { font-size: 22px; line-height: 1.45; color: rgba(240, 240, 245, 0.5); }
+  .place .chip {
+    display: inline-block;
+    margin-bottom: 18px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 18px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+    background: rgba(76, 125, 218, 0.16);
+  }
+
+  .note {
+    font-size: 24px;
+    line-height: 1.5;
+    color: rgba(240, 240, 245, 0.45);
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  /* ---- the duplicate-stripper ------------------------------------------ */
+  .tags { display: flex; flex-direction: column; gap: 20px; }
+  .tag-row {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding: 30px 34px;
+    border-radius: 16px;
+    background: rgba(37, 37, 64, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 25px;
+  }
+  .tag-row .src { flex: 1 1 auto; color: rgba(240, 240, 245, 0.75); white-space: nowrap; }
+  .tag-row .verdict {
+    flex: 0 0 auto;
+    font-size: 20px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+  }
+  .tag-row.dropped { background: rgba(37, 37, 64, 0.32); border-style: dashed; }
+  .tag-row.dropped .src { color: rgba(240, 240, 245, 0.3); text-decoration: line-through; }
+  .tag-row.dropped .verdict { color: var(--red); }
+  .tag-row .owner {
+    flex: 0 0 auto;
+    font-size: 19px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 245, 0.3);
+  }
+
+  /* ---- terminal --------------------------------------------------------- */
+  .term {
+    position: absolute;
+    top: 50%;
+    left: 900px;
+    right: -110px;
+    transform: translateY(-50%);
+    border-radius: 14px; overflow: hidden; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .term .chrome {
+    height: 44px;
+    background: #2a2a3e;
+    background-image:
+      radial-gradient(circle at 26px 22px, #ff5f57 6.5px, transparent 7px),
+      radial-gradient(circle at 52px 22px, #ffbd2e 6.5px, transparent 7px),
+      radial-gradient(circle at 78px 22px, #28ca42 6.5px, transparent 7px);
+  }
+  .term .body {
+    background: #12121f;
+    padding: 42px 44px;
+    font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 24px;
+    line-height: 1.95;
+  }
+  .term .prompt { color: var(--accent-light); }
+  .term .cmd { color: var(--off-white); }
+  .term .out { color: rgba(240, 240, 245, 0.45); }
+  .term .ok { color: #4ade80; }
+  .term .warn { color: var(--gold); }
+  .term .err { color: var(--red); }
+  .term .blank { display: block; height: 20px; }
+
+  /* ---- footer lockup --------------------------------------------------- */
+  .footer {
+    position: absolute;
+    left: 130px;
+    bottom: 62px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    color: rgba(240, 240, 245, 0.4);
+  }
+  .footer img { width: 40px; height: 40px; border-radius: 9px; }
+  .footer b { color: rgba(240, 240, 245, 0.72); font-weight: 600; }
+
+  /* Only render the requested slide when screenshotting */
+  body.single .slide { display: none; }
+  body.single .slide.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover ============================================================ -->
+<section class="slide cover" data-n="1">
+  <div class="inner">
+    <div class="copy">
+      <div class="eyebrow"><span class="rule"></span> Craft CMS 5</div>
+      <h1 class="gradient-text">Awesemo</h1>
+      <p class="tagline">Font Awesome, managed.</p>
+      <p class="lede">One place decides the version. Everyone who writes anything gets a picker. Templates get
+        one call.</p>
+      <div class="badges">
+        <span class="badge free"><span class="dot"></span> Free &nbsp;·&nbsp; no editions, no licence key</span>
+        <span class="badge">Craft 5.3+ · PHP 8.2+</span>
+      </div>
+    </div>
+    <div class="mark"><img src="assets/icon.svg" alt=""></div>
+  </div>
+</section>
+
+<!-- 2 · The swap ========================================================= -->
+<section class="slide statement" data-n="2">
+  <div class="inner">
+    <div class="eyebrow"><span class="rule"></span> The whole idea</div>
+    <div class="swap">
+      <span class="caption">Typed by hand, in every template</span>
+      <span class="before mono">&lt;i class="fas fa-user" aria-hidden="true"&gt;&lt;/i&gt;</span>
+      <span class="arrow"></span>
+      <span class="caption">Awesemo</span>
+      <span class="after mono gradient-text">{{ awesemo('user') }}</span>
+    </div>
+    <p class="lede">The class spelling follows whichever version the site is on — <span class="mono">fa</span> on v4,
+      <span class="mono">fas</span> on v5, <span class="mono">fa-solid</span> on v6 and&nbsp;7. You never write it,
+      so changing version stops being a find-and-replace.</p>
+  </div>
+  <div class="footer"><img src="assets/icon.svg" alt=""> <b>Awesemo</b> &nbsp;·&nbsp; justinholt.com/plugins/craft-awesemo</div>
+</section>
+
+<!-- 3 · One source ======================================================= -->
+<section class="slide feature" data-n="3">
+  <div class="inner">
+    <div class="copy">
+      <div class="eyebrow"><span class="rule"></span> The source</div>
+      <h2>One version,<br>one place</h2>
+      <p class="lede">CDN, kit, self-hosted, or nothing at all when the site already loads its own.</p>
+      <ul class="points">
+        <li><span class="tick"></span><span class="t">Pin an exact release, or follow a line like <span class="mono">6</span></span></li>
+        <li><span class="tick"></span><span class="t">The control panel always knows which version is <em>actually</em> live</span></li>
+        <li><span class="tick"></span><span class="t">Lock it per environment in <span class="mono">config/awesemo.php</span></span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel sources">
+    <div class="token-row mono"><span class="fmt">CDN</span><span class="to">&rarr;</span><span class="val">jsDelivr or cdnjs — free package</span></div>
+    <div class="token-row mono"><span class="fmt">Kit</span><span class="to">&rarr;</span><span class="val">kit.fontawesome.com/abc123def4</span></div>
+    <div class="token-row mono"><span class="fmt">Self-hosted</span><span class="to">&rarr;</span><span class="val">@webroot/fontawesome</span></div>
+    <div class="token-row mono"><span class="fmt">Site's own</span><span class="to">&rarr;</span><span class="val">deliver nothing, strip nothing</span></div>
+    <div class="token-row mono live"><span class="fmt">Live now</span><span class="to">&rarr;</span><span class="val">6.7.2&nbsp;&nbsp;·&nbsp;&nbsp;1,885 icons</span></div>
+  </div>
+  <div class="footer"><img src="assets/icon.svg" alt=""> <b>Awesemo</b> &nbsp;·&nbsp; justinholt.com/plugins/craft-awesemo</div>
+</section>
+
+<!-- 4 · The picker, everywhere =========================================== -->
+<section class="slide feature" data-n="4">
+  <div class="inner">
+    <div class="copy">
+      <div class="eyebrow"><span class="rule"></span> Authors</div>
+      <h2>Nobody types<br>class names</h2>
+      <p class="lede">Four places to write an icon, one catalogue behind all of them — so what an author sees
+        is the same wherever they are.</p>
+      <ul class="points">
+        <li><span class="tick"></span><span class="t">Search by name, label, term or category</span></li>
+        <li><span class="tick"></span><span class="t">Your own uploaded SVGs sit in the same picker</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="places">
+      <div class="place">
+        <span class="chip">Control panel</span>
+        <div class="where">Icons</div>
+        <div class="what">Every icon in the installed version. Copy the Twig, the HTML, the name or the code point.</div>
+      </div>
+      <div class="place">
+        <span class="chip">Field</span>
+        <div class="where">Icon &amp; Icons</div>
+        <div class="what">One icon, or an ordered list. Restrict the styles, set a default, cap the count.</div>
+      </div>
+      <div class="place">
+        <span class="chip">Rich text</span>
+        <div class="where">CKEditor</div>
+        <div class="what">A toolbar button that inserts plain Font Awesome markup — no shortcode, no ref tag.</div>
+      </div>
+      <div class="place">
+        <span class="chip">Rich text</span>
+        <div class="where">Redactor</div>
+        <div class="what">The same button, the same markup. Content moves between the two editors untouched.</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><img src="assets/icon.svg" alt=""> <b>Awesemo</b> &nbsp;·&nbsp; justinholt.com/plugins/craft-awesemo</div>
+</section>
+
+<!-- 5 · Three ways out =================================================== -->
+<section class="slide feature" data-n="5">
+  <div class="inner">
+    <div class="copy">
+      <div class="eyebrow"><span class="rule"></span> Rendering</div>
+      <h2>One call,<br>three ways out</h2>
+      <p class="lede">Web font, inline SVG, or a <span class="mono">&lt;use&gt;</span> into a sprite built from
+        the icons this site actually draws.</p>
+      <ul class="points">
+        <li><span class="tick"></span><span class="t">A site-wide setting, and any one call can override it</span></li>
+        <li><span class="tick"></span><span class="t">SVG and sprite fall back to the web font rather than rendering nothing</span></li>
+        <li><span class="tick"></span><span class="t"><span class="mono">|awesemoIcons</span> upgrades what authors already wrote</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel modes">
+    <div class="token-row mono"><span class="fmt">webfont</span><span class="to">&rarr;</span><span class="val">&lt;i class="fa-solid fa-user"&gt;</span></div>
+    <div class="token-row mono"><span class="fmt">svg</span><span class="to">&rarr;</span><span class="val">&lt;svg viewBox="0 0 448 512"&gt;&lt;path d="M224…"&gt;</span></div>
+    <div class="token-row mono"><span class="fmt">sprite</span><span class="to">&rarr;</span><span class="val">&lt;use href="/awesemo/sprite.svg#solid-user"&gt;</span></div>
+    <p class="note">57&nbsp;KB index on the hot path; the 1.4&nbsp;MB of path data is only opened on a subset miss.
+      A page with twelve icons costs twelve icons.</p>
+  </div>
+  <div class="footer"><img src="assets/icon.svg" alt=""> <b>Awesemo</b> &nbsp;·&nbsp; justinholt.com/plugins/craft-awesemo</div>
+</section>
+
+<!-- 6 · The second copy ================================================== -->
+<section class="slide feature" data-n="6">
+  <div class="inner">
+    <div class="copy">
+      <div class="eyebrow"><span class="rule"></span> Duplicate removal</div>
+      <h2>The second<br>copy goes</h2>
+      <p class="lede">Two copies of Font Awesome on one page is the most common way icons break in a CMS: the
+        last stylesheet loaded owns the class names, and half the site goes blank.</p>
+      <ul class="points">
+        <li><span class="tick"></span><span class="t">Only ever removes <em>other</em> copies, never its own</span></li>
+        <li><span class="tick"></span><span class="t">The health screen names the template each stray tag lives in</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="tags">
+      <div class="tag-row mono"><span class="src">cdn.jsdelivr.net/…/fontawesome@6.7.2/all.css</span><span class="verdict">Kept</span></div>
+      <div class="tag-row mono dropped"><span class="src">use.fontawesome.com/releases/v5.15.4/css/all.css</span><span class="verdict">Stripped</span></div>
+      <div class="tag-row mono dropped"><span class="src">kit.fontawesome.com/9a2b7c1d4e.js</span><span class="verdict">Stripped</span></div>
+      <div class="tag-row mono dropped"><span class="src">/assets/vendor/fontawesome/all.min.css</span><span class="verdict">Stripped</span></div>
+    </div>
+    <p class="note">Rather keep loading it yourself? Set the source to <em>loaded by the site itself</em> — Awesemo
+      then delivers nothing and strips nothing.</p>
+  </div>
+  <div class="footer"><img src="assets/icon.svg" alt=""> <b>Awesemo</b> &nbsp;·&nbsp; justinholt.com/plugins/craft-awesemo</div>
+</section>
+
+<!-- 7 · Health check ===================================================== -->
+<section class="slide feature" data-n="7">
+  <div class="inner">
+    <div class="copy">
+      <div class="eyebrow"><span class="rule"></span> Health &amp; console</div>
+      <h2>Fails where<br>somebody<br>is looking</h2>
+      <p class="lede">A missing icon renders as nothing, which looks like a spacing bug. Awesemo scans templates
+        <em>and</em> element content, and says so out loud.</p>
+      <ul class="points">
+        <li><span class="tick"></span><span class="t">Non-zero exit on an error — put it in the deploy</span></li>
+        <li><span class="tick"></span><span class="t">Old v4 names still resolve: 390 shims on a stock free install</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="term">
+    <div class="chrome"></div>
+    <div class="body">
+      <div><span class="prompt">$</span> <span class="cmd">php craft awesemo/icons/usage</span></div>
+      <div class="out">318 icon references &nbsp;·&nbsp; 96 distinct icons &nbsp;·&nbsp; <span class="warn">3 unknown</span></div>
+      <div class="out">&nbsp;&nbsp;fa-user-cirlce &nbsp; _layout/nav.twig:41</div>
+      <div class="out">&nbsp;&nbsp;fa-thumbs-o-up &nbsp; <span class="ok">shim &rarr; fa-regular fa-thumbs-up</span></div>
+      <span class="blank"></span>
+      <div><span class="prompt">$</span> <span class="cmd">php craft awesemo/health/check</span></div>
+      <div class="out"><span class="ok">OK</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Catalogue built 2 days ago &nbsp;·&nbsp; 6.7.2</div>
+      <div class="out"><span class="warn">WARNING</span> &nbsp;The stylesheet subset has no <span class="cmd">regular</span> style</div>
+      <div class="out"><span class="err">ERROR</span> &nbsp;&nbsp;&nbsp;1 icon name on this site does not exist</div>
+      <div class="out">exit 3</div>
+    </div>
+  </div>
+  <div class="footer"><img src="assets/icon.svg" alt=""> <b>Awesemo</b> &nbsp;·&nbsp; justinholt.com/plugins/craft-awesemo</div>
+</section>
+
+<script>
+  var n = new URLSearchParams(location.search).get('s');
+  if (n) {
+    document.body.classList.add('single');
+    var el = document.querySelector('.slide[data-n="' + n + '"]');
+    if (el) el.classList.add('active');
+  }
+</script>
+</body>
+</html>

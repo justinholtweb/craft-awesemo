@@ -110,6 +110,63 @@ time, which is what stops "switch to SVG mode" from orphaning everything already
 
 See also `[[craft-plugin-gotchas]]` in the shared memory for family-wide traps.
 
+## The icon
+
+`src/icon.svg` is A.W.E.S.O.M.-O 4000 — a robot made of cardboard boxes, carrying the three things
+that identify him: a fake speaker, the name written across the chest, and a blinking red light.
+Accent `#4C7DDA`, mark in `#FEFEFE`, on the family's rounded tile (`rx="22.44"`).
+
+Eyes, mouth, speaker, lettering and the tape strip are the **tile showing through** — punched with
+`fill-rule="evenodd"` rather than drawn in a second colour, so the whole mark is one white mass
+plus one red dot. The mouth slats are a *third* crossing, which is why they fill rather than
+punch. The antenna and arms are a separate nonzero path, because the ball and the stem overlap on
+purpose and even-odd would turn the overlap into a hole.
+
+`src/icon-mask.svg` is deliberately **less** detailed: Craft paints it as a flat silhouette at
+~16px, where the slats, the cone, the lettering and the light are sub-pixel and only close the
+face up. It also scales the mark into 2–98 of the viewBox, because the nav has already applied a
+margin once.
+
+Three copies exist and all three have to move together: `src/icon.svg`,
+`promos/assets/icon.svg`, and `justinholt/web/images/plugins/awesemo.svg` (followed by
+`ddev craft index-assets/all`, or the page import relates nothing).
+
+## Plugin Store promos
+
+`promos/` renders the seven 1920×1080 marketing images for the Plugin Store listing:
+
+```sh
+./promos/build.sh          # all slides
+./promos/build.sh "2 5"    # just those two
+```
+
+They live **in this repo**, not in a website repo — plugin marketing sites are pages inside the
+justinholt.com install now, and the promos are a Plugin Store asset anyway.
+
+Two things learned building the deck:
+
+- **`.points li` is a flex container.** An inline `<span class="mono">` or `<em>` left loose in
+  the text becomes a *sibling flex item* and picks up the 16px gap on both sides. Every point
+  keeps its text in one `<span class="t">`.
+- **The watermark is the head and antenna only.** The full robot's torso is a 56×37 slab with one
+  small hole in it and reads as a hard-edged grey rectangle at watermark scale. Same trap as
+  Abacus's frame bars.
+
+## The marketing site
+
+`justinholt.com/plugins/craft-awesemo`, a page inside that install — not a standalone project. The
+procedure and its traps live in the **`plugin-marketing-site` skill** in that repo; invoke it
+rather than working from memory.
+
+`docs/*.md` is the source of truth for the site's documentation, synced by
+`pluginsite/docs/sync craft-awesemo`. Front matter is required — a file without it is skipped,
+which is how `docs/plan.md` stays off the site.
+
+**Cross-document links in `docs/` must be absolute.** The site adds a trailing slash to every doc
+URL, so a bare relative `](configuration)` resolves under the current page and 404s. Craft's
+markdown gives headings no `id` either, so a `#fragment` link is dead too — name the section in
+bold instead of linking to it.
+
 ## Testing
 
 No local PHP on this Mac. Everything runs inside the plugin-testing container:

@@ -11,6 +11,13 @@ Free. No editions, no licence key.
 It is the Craft answer to WordPress's *Better Font Awesome*, and then the parts a shortcode
 plugin cannot do.
 
+**Documentation:** [justinholt.com/plugins/craft-awesemo/docs](https://justinholt.com/plugins/craft-awesemo/docs)
+— [installation](https://justinholt.com/plugins/craft-awesemo/docs/installation),
+[configuration](https://justinholt.com/plugins/craft-awesemo/docs/configuration),
+[usage](https://justinholt.com/plugins/craft-awesemo/docs/usage),
+[troubleshooting](https://justinholt.com/plugins/craft-awesemo/docs/troubleshooting),
+[FAQ](https://justinholt.com/plugins/craft-awesemo/docs/faq).
+
 ---
 
 ## What it does
