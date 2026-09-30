@@ -1,5 +1,24 @@
 # Release Notes for Awesemo
 
+## 5.0.1 — 2026-09-30
+
+### Fixed
+
+- **The icon picker no longer empties on Craft Cloud** ([#1](https://github.com/justinholtweb/craft-awesemo/issues/1)).
+  The catalogue, path data, sprite and usage scan are now also kept in the database, and a
+  server that is missing one restores it from there. Before this, every new container started with
+  no catalogue: the picker said to build one, legacy names stopped resolving, SVG mode fell back to
+  the web font and the sprite route returned 404.
+- If there is no catalogue anywhere, the first picker opened builds one instead of telling the
+  author to go to the Icons screen.
+- The icon list, versions and render endpoints now accept control-panel requests only. Forcing a
+  fresh version list from jsDelivr now needs the *Manage the catalogue* permission.
+
+### Upgrading
+
+Run the migration. It copies whatever is in `storage/awesemo/` into the database. On a host
+where that directory was already empty, the next build or the next picker opened fills it in.
+
 ## 5.0.0 — 2026-08-18
 
 Initial release.

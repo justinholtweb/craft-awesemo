@@ -127,7 +127,7 @@
                     state.total = data.total;
 
                     if (!data.built) {
-                        status.textContent = t('No catalogue yet — build one from the Icons screen.');
+                        status.textContent = t('The icon catalogue could not be built. The Health screen says why.');
                         return;
                     }
 

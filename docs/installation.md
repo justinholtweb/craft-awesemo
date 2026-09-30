@@ -46,9 +46,10 @@ table and the SVG path data, downloaded once from the source you configured.
 php craft awesemo/catalog/build
 ```
 
-Until it exists, nothing can be searched, the picker is empty and every name counts as unknown.
-It takes a few seconds and one download. Do it again after any deploy that wipes `storage/` —
-nothing is lost that a single download cannot restore.
+Until it exists, nothing can be searched and every name counts as unknown. It takes a few
+seconds and one download. If you skip this step, the first picker opened in the control panel
+builds it. The catalogue is also kept in the database, so a deploy or a new container that wipes
+`storage/` does not lose it.
 
 Check what you got:
 

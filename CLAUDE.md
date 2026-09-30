@@ -44,6 +44,15 @@ That split is the whole performance story: a front-end request that renders twel
 twelve icons' worth of JSON, never two thousand. `subset-…` grows under `flock` as new icons are
 drawn.
 
+**Every artifact except the subset is also a row in `awesemo_artifacts`** (`services\Artifacts`).
+The file is the hot path; the row is what survives `storage/` being thrown away, which on Craft
+Cloud is every new container (issue #1). A missing file is restored from its row on first read
+and `touch`ed to the row's `dateUpdated`, so the sprite's `?v=` and "built at" agree across
+servers. Anything that reads an artifact goes through `Artifacts::local()` / `Catalog::localFile()`,
+never a bare `is_file()`. A bare `is_file()` sees an empty disk as "never built". With nothing in
+either place, `Catalog::ensureBuilt()` (mutex, 5-minute failure backoff) builds on the first
+picker request.
+
 `<key>` is `Source::keyFor(type, requestedVersion, identity)` — hashed from the version that was
 *asked for*, never the one that came back. It has to be computable before anything has resolved
 anything, because resolving reads the catalogue. (An earlier version keyed on the resolved
@@ -172,7 +181,7 @@ bold instead of linking to it.
 No local PHP on this Mac. Everything runs inside the plugin-testing container:
 
 ```sh
-docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/checks.php   # 104 checks
+docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/checks.php   # 112 checks
 docker exec ddev-plugin-testing-web bash -c 'find /var/www/craft-awesemo/src -name "*.php" -print0 | xargs -0 -n1 php -l'
 node --check src/web/assets/**/dist/*.js   # the JS has no build step and no test runner
 ```

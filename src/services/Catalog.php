@@ -3,7 +3,6 @@
 namespace justinholtweb\awesemo\services;
 
 use Craft;
-use craft\helpers\FileHelper;
 use craft\helpers\Json;
 use justinholtweb\awesemo\helpers\Names;
 use justinholtweb\awesemo\models\IconDefinition;
@@ -30,6 +29,9 @@ use yii\caching\FileDependency;
  *
  * `<key>` hashes the source config, so changing version or kit builds a new catalogue beside the
  * old one rather than mutating it — and changing back costs nothing.
+ *
+ * All three are also kept in the database by {@see Artifacts}, so a new container on an
+ * ephemeral host restores them instead of having no catalogue at all.
  */
 class Catalog extends Component
 {
@@ -51,25 +53,30 @@ class Catalog extends Component
 
     public function getStoragePath(bool $create = true): string
     {
-        $path = Craft::$app->getPath()->getStoragePath($create) . DIRECTORY_SEPARATOR . 'awesemo';
+        return $this->artifacts()->getStoragePath($create);
+    }
 
-        if ($create && !is_dir($path)) {
-            FileHelper::createDirectory($path);
-        }
+    public function fileName(string $kind, ?string $key = null): string
+    {
+        $key ??= Plugin::getInstance()->sources->getSource()->getKey();
 
-        return $path;
+        return $kind . '-' . $key . '.json';
     }
 
     public function filePath(string $kind, ?string $key = null): string
     {
-        $key ??= Plugin::getInstance()->sources->getSource()->getKey();
+        return $this->artifacts()->path($this->fileName($kind, $key));
+    }
 
-        return $this->getStoragePath() . DIRECTORY_SEPARATOR . $kind . '-' . $key . '.json';
+    /** The local file for one artifact, restored from the database if this server lacks it. */
+    public function localFile(string $kind, ?string $key = null): ?string
+    {
+        return $this->artifacts()->local($this->fileName($kind, $key));
     }
 
     public function getIsBuilt(?string $key = null): bool
     {
-        return is_file($this->filePath('runtime', $key));
+        return $this->localFile('runtime', $key) !== null;
     }
 
     // Reading
@@ -115,9 +122,9 @@ class Catalog extends Component
             return $this->loaded[$memo];
         }
 
-        $file = $this->filePath($kind, $key);
+        $file = $this->localFile($kind, $key);
 
-        if (!is_file($file)) {
+        if ($file === null) {
             return $this->loaded[$memo] = [];
         }
 
@@ -138,6 +145,7 @@ class Catalog extends Component
     public function forget(): void
     {
         $this->loaded = [];
+        $this->artifacts()->forget();
     }
 
     // Lookups
@@ -382,13 +390,13 @@ class Catalog extends Component
         $key ??= Plugin::getInstance()->sources->getSource()->getKey();
         $runtime = $this->runtime($key);
         $full = $this->full($key);
-        $file = $this->filePath('runtime', $key);
+        $file = $this->localFile('runtime', $key);
 
         return [
-            'built' => is_file($file),
+            'built' => $file !== null,
             'key' => $key,
             'version' => $runtime['v'] ?? '',
-            'builtAt' => is_file($file) ? filemtime($file) : null,
+            'builtAt' => $file !== null ? filemtime($file) : null,
             'icons' => count($runtime['i'] ?? []),
             'aliases' => count($runtime['a'] ?? []),
             'shims' => count($runtime['s'] ?? []),
@@ -508,11 +516,61 @@ class Catalog extends Component
         return ['skipped' => false] + $this->info($key);
     }
 
+    /**
+     * Build the catalogue if nothing — neither this server nor the database — has one.
+     *
+     * For the picker, so an author is never told to go and find an admin: the first CP request
+     * that needs the catalogue builds it once, under a mutex so a room full of open pickers does
+     * not download it ten times. A failure is remembered for a few minutes rather than retried on
+     * every keystroke.
+     */
+    public function ensureBuilt(): bool
+    {
+        if ($this->getIsBuilt()) {
+            return true;
+        }
+
+        $source = Plugin::getInstance()->sources->getSource();
+        $lock = 'awesemo:build:' . $source->getKey();
+        $cache = Craft::$app->getCache();
+
+        if ($cache->get($lock . ':failed')) {
+            return false;
+        }
+
+        $mutex = Craft::$app->getMutex();
+
+        if (!$mutex->acquire($lock, 30)) {
+            return $this->getIsBuilt();
+        }
+
+        try {
+            // Someone else may have finished while this request waited.
+            $this->forget();
+
+            if (!$this->getIsBuilt()) {
+                $this->build($source);
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Craft::error('Automatic catalogue build failed: ' . $e->getMessage(), Plugin::LOG_CATEGORY);
+            $cache->set($lock . ':failed', true, 300);
+
+            return false;
+        } finally {
+            $mutex->release($lock);
+        }
+    }
+
     public function clear(?string $key = null): void
     {
-        foreach (['runtime', 'catalog', 'paths', 'subset'] as $kind) {
-            @unlink($this->filePath($kind, $key));
+        foreach (['runtime', 'catalog', 'paths'] as $kind) {
+            $this->artifacts()->delete($this->fileName($kind, $key));
         }
+
+        // The subset is a per-server shortcut into the path data, never persisted.
+        @unlink($this->filePath('subset', $key));
 
         $this->forget();
     }
@@ -522,8 +580,8 @@ class Catalog extends Component
     {
         $keys = [];
 
-        foreach (glob($this->getStoragePath() . DIRECTORY_SEPARATOR . 'runtime-*.json') ?: [] as $file) {
-            if (preg_match('/runtime-([0-9a-f]+)\.json$/', $file, $match)) {
+        foreach ($this->artifacts()->names('runtime-') as $name) {
+            if (preg_match('/^runtime-([0-9a-f]+)\.json$/', $name, $match)) {
                 $keys[$match[1]] = $this->info($match[1]);
             }
         }
@@ -940,18 +998,12 @@ class Catalog extends Component
 
     private function write(string $kind, string $key, array $data): void
     {
-        $file = $this->filePath($kind, $key);
-        $encoded = Json::encode($data);
+        $this->artifacts()->put($this->fileName($kind, $key), Json::encode($data));
+    }
 
-        // Written beside and moved into place: a half-written catalogue read by a concurrent
-        // request is a page of missing icons, and rename() is atomic where it matters.
-        $temp = $file . '.' . getmypid() . '.tmp';
-
-        if (file_put_contents($temp, $encoded) === false || !rename($temp, $file)) {
-            @unlink($temp);
-
-            throw new RuntimeException('Could not write ' . $file . '.');
-        }
+    private function artifacts(): Artifacts
+    {
+        return Plugin::getInstance()->artifacts;
     }
 
     private function fetcher(): Fetcher

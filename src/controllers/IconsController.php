@@ -17,10 +17,24 @@ use yii\web\Response;
  */
 class IconsController extends Controller
 {
-    public function actionIndex(): Response
+    /**
+     * Every action here is control-panel only. The list, versions and render endpoints are read-only,
+     * but a front-end account has no business calling them — and `versions?refresh=1` is an outbound
+     * request per call.
+     */
+    public function beforeAction($action): bool
     {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+
         $this->requireCpRequest();
 
+        return true;
+    }
+
+    public function actionIndex(): Response
+    {
         $plugin = Plugin::getInstance();
 
         return $this->renderTemplate('awesemo/icons/_index', [
@@ -48,6 +62,11 @@ class IconsController extends Controller
         ]);
 
         $plugin = Plugin::getInstance();
+
+        // A new container on an ephemeral host, or a site that never built one: build it now
+        // rather than send the author off to find someone who can.
+        $plugin->catalog->ensureBuilt();
+
         $results = $plugin->icons->search($query, $filters, $limit, $offset);
         $icons = [];
 
@@ -116,8 +135,13 @@ class IconsController extends Controller
     {
         $this->requireAcceptsJson();
 
+        // Refreshing skips the cache and asks jsDelivr again, so only someone who manages the
+        // catalogue gets to do it.
+        $refresh = (bool)$this->request->getParam('refresh')
+            && Craft::$app->getUser()->checkPermission(Plugin::PERMISSION_MANAGE);
+
         return $this->asJson([
-            'versions' => Plugin::getInstance()->sources->availableVersions((bool)$this->request->getParam('refresh')),
+            'versions' => Plugin::getInstance()->sources->availableVersions($refresh),
         ]);
     }
 

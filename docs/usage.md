@@ -188,7 +188,8 @@ fails loudly instead of shipping a page of blank squares.
 
 ## What it writes
 
-One database table, for uploaded icons. Everything else is derived data in `storage/awesemo/`:
+Two database tables: one for uploaded icons, one holding a copy of everything in
+`storage/awesemo/` except the subset. The files are what requests read:
 
 | File | What | Read by |
 | --- | --- | --- |
@@ -205,6 +206,12 @@ two thousand.
 
 `<key>` hashes the source configuration, so changing version or kit builds a new catalogue beside
 the old one — and changing back is instant.
+
+The database copy is for hosts where `storage/` does not outlive the server: Craft Cloud,
+containers, load-balanced servers. A server that lacks a file restores it from its row the first
+time something asks, so a new container starts with the catalogue, the sprite and the usage scan
+already there. Nothing is downloaded again. The subset is left out on purpose: each server
+rebuilds its own from the path data, one icon at a time.
 
 ## Next
 

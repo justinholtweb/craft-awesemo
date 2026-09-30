@@ -112,7 +112,7 @@ class Svg extends Component
 
     public function getHasPathData(): bool
     {
-        return is_file(Plugin::getInstance()->catalog->filePath('paths'));
+        return Plugin::getInstance()->catalog->localFile('paths') !== null;
     }
 
     /** @return string[] Keys rendered so far this request. */
@@ -124,21 +124,33 @@ class Svg extends Component
     // The sprite
     // -------------------------------------------------------------------------
 
-    public function spritePath(?string $key = null): string
+    public function spriteName(?string $key = null): string
     {
         $key ??= Plugin::getInstance()->sources->getSource()->getKey();
 
-        return Plugin::getInstance()->catalog->getStoragePath() . DIRECTORY_SEPARATOR . 'sprite-' . $key . '.svg';
+        return 'sprite-' . $key . '.svg';
+    }
+
+    public function spritePath(?string $key = null): string
+    {
+        return Plugin::getInstance()->artifacts->path($this->spriteName($key));
+    }
+
+    /** The built sprite on this server — restored from the database if need be — or null. */
+    public function spriteFile(): ?string
+    {
+        return Plugin::getInstance()->artifacts->local($this->spriteName());
     }
 
     public function getSpriteUrl(): string
     {
-        $file = $this->spritePath();
+        $file = $this->spriteFile();
         $url = UrlHelper::siteUrl('awesemo/sprite.svg');
 
         // The sprite is served from a fixed path, so the only thing that can tell a browser it
-        // changed is the query string.
-        return is_file($file) ? UrlHelper::urlWithParams($url, ['v' => filemtime($file)]) : $url;
+        // changed is the query string. A restored file carries its row's time, so every server
+        // hands out the same one.
+        return $file !== null ? UrlHelper::urlWithParams($url, ['v' => filemtime($file)]) : $url;
     }
 
     public function spriteId(string $iconKey): string
@@ -188,7 +200,7 @@ class Svg extends Component
             . '</svg>';
 
         $path = $this->spritePath();
-        file_put_contents($path, $svg);
+        Plugin::getInstance()->artifacts->put($this->spriteName(), $svg);
 
         return [
             'icons' => count($symbols),
@@ -200,9 +212,7 @@ class Svg extends Component
 
     public function readSprite(): ?string
     {
-        $path = $this->spritePath();
-
-        return is_file($path) ? (string)file_get_contents($path) : null;
+        return Plugin::getInstance()->artifacts->get($this->spriteName());
     }
 
     /**
@@ -310,9 +320,9 @@ class Svg extends Component
         static $paths = null;
 
         if ($paths === null) {
-            $file = Plugin::getInstance()->catalog->filePath('paths');
+            $file = Plugin::getInstance()->catalog->localFile('paths');
 
-            if (!is_file($file)) {
+            if ($file === null) {
                 Craft::info('SVG mode needs path data, and this catalogue has none. Rebuild it from a source with metadata.', Plugin::LOG_CATEGORY);
 
                 return null;

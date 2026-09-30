@@ -894,6 +894,98 @@ check('every issue says what to do about it', function() use ($plugin) {
 });
 
 // -----------------------------------------------------------------------------
+section('A new container — storage/ gone, the database still there (issue #1)');
+
+$dropLocal = function(array $names) use ($plugin): void {
+    foreach ($names as $name) {
+        @unlink($plugin->artifacts->path($name));
+    }
+
+    $plugin->catalog->forget();
+};
+
+check('a build keeps every artifact in the database too', function() use ($plugin) {
+    $plugin->catalog->build(null, true);
+
+    foreach (['runtime', 'catalog', 'paths'] as $kind) {
+        $name = $plugin->catalog->fileName($kind);
+        $stored = (new craft\db\Query())->from('{{%awesemo_artifacts}}')->where(['name' => $name])->exists();
+
+        if (!$stored) {
+            return "$name has no row";
+        }
+    }
+
+    return true;
+});
+
+check('the catalogue comes back with no rebuild and the same build time', function() use ($plugin, $dropLocal) {
+    $before = $plugin->catalog->info();
+    $dropLocal(array_map(fn($kind) => $plugin->catalog->fileName($kind), ['runtime', 'catalog', 'paths']));
+
+    if (is_file($plugin->catalog->filePath('runtime'))) {
+        return 'the local file was not removed';
+    }
+
+    $after = $plugin->catalog->info();
+
+    return $after['built']
+        && $after['icons'] === $before['icons']
+        && $after['searchable'] === $before['searchable']
+        && abs((int)$after['builtAt'] - (int)$before['builtAt']) <= 2
+        ?: Json::encode(['before' => $before, 'after' => $after]);
+});
+
+check('the picker search works straight after a restore', function() use ($plugin, $dropLocal) {
+    $dropLocal([$plugin->catalog->fileName('runtime'), $plugin->catalog->fileName('catalog')]);
+    $results = $plugin->catalog->search('user');
+
+    return $results['total'] > 0 && $results['icons'][0]->name === 'user' ?: 'total ' . $results['total'];
+});
+
+check('shims resolve on a new container, not just plain names', function() use ($plugin, $dropLocal) {
+    $dropLocal([$plugin->catalog->fileName('runtime')]);
+    $icon = $plugin->icons->resolve('fa fa-thumbs-o-up', false);
+
+    return $icon !== null && $icon->name === 'thumbs-up' ?: 'resolved to ' . ($icon?->getKey() ?? 'nothing');
+});
+
+check('SVG path data comes back too', function() use ($plugin, $dropLocal) {
+    $dropLocal([$plugin->catalog->fileName('paths')]);
+
+    return $plugin->svg->getHasPathData() ?: 'no path data after restore';
+});
+
+check('the sprite survives, with the same cache-buster on every server', function() use ($plugin, $dropLocal) {
+    $plugin->svg->buildSprite(['solid:user']);
+    $built = filemtime($plugin->svg->spritePath());
+    $dropLocal([$plugin->svg->spriteName()]);
+
+    return str_contains((string)$plugin->svg->readSprite(), 'id="solid-user"')
+        && abs(filemtime($plugin->svg->spritePath()) - $built) <= 2
+        ?: 'sprite missing, or restored with a different time than it was built with';
+});
+
+check('the usage scan survives', function() use ($plugin, $dropLocal) {
+    $plugin->usage->scan();
+    $dropLocal(['usage.json']);
+
+    return is_array($plugin->usage->cached()) ?: 'usage scan lost';
+});
+
+check('with nothing anywhere, the picker builds the catalogue itself', function() use ($plugin) {
+    $plugin->catalog->clear();
+    Craft::$app->getCache()->delete('awesemo:build:' . $plugin->sources->getSource()->getKey() . ':failed');
+
+    if ($plugin->catalog->getIsBuilt()) {
+        return 'clear() left a catalogue behind';
+    }
+
+    return $plugin->catalog->ensureBuilt() && $plugin->catalog->info()['icons'] > 500
+        ?: 'ensureBuilt did not produce a catalogue';
+});
+
+// -----------------------------------------------------------------------------
 section('Cleanup');
 
 foreach ($createdIcons as $id) {

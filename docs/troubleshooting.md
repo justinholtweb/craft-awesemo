@@ -101,8 +101,12 @@ instant, because the old one is still on disk.
 
 ## Icons disappeared after a deploy
 
-`storage/` was wiped. Everything in `storage/awesemo/` is derived data, and one download restores
-it:
+Since 5.0.1 this should not happen. Everything in `storage/awesemo/` is also stored in the
+database, and a server that is missing a file restores it from there, so a wiped `storage/` or a
+new Craft Cloud container restores itself.
+
+If it does happen, the database copy is missing too. That means the catalogue was built before
+5.0.1 on a server whose disk has since been wiped. One download restores it:
 
 ```sh
 php craft awesemo/catalog/build
@@ -110,7 +114,9 @@ php craft awesemo/icons/usage
 php craft awesemo/icons/sprite
 ```
 
-Put those in the deploy script, followed by `awesemo/health/check`.
+Opening the icon picker in the control panel also builds the catalogue. It is safe to keep these
+commands in a deploy script, followed by `awesemo/health/check`: a catalogue that already exists
+is skipped.
 
 ## The version in settings is not the version on the page
 

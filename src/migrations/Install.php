@@ -5,11 +5,12 @@ namespace justinholtweb\awesemo\migrations;
 use craft\db\Migration;
 
 /**
- * One table, for the site's own uploaded icons.
+ * Two tables: the site's own uploaded icons, and a durable copy of what Awesemo writes to
+ * `storage/`.
  *
- * Everything else Awesemo knows — the catalogue, the paths, the subset, the sprite, the usage
- * scan — is derived data that can be rebuilt from the source, so it lives in `storage/` where a
- * deploy can throw it away without losing anything.
+ * The catalogue, the paths, the sprite and the usage scan are derived data that could be rebuilt
+ * from the source — but on an ephemeral host `storage/` is thrown away with every container, and
+ * rebuilding on every cold start is not an answer. See {@see \justinholtweb\awesemo\services\Artifacts}.
  */
 class Install extends Migration
 {
@@ -33,11 +34,25 @@ class Install extends Migration
             $this->createIndex(null, '{{%awesemo_customicons}}', ['name'], true);
         }
 
+        if (!$this->db->tableExists('{{%awesemo_artifacts}}')) {
+            $this->createTable('{{%awesemo_artifacts}}', [
+                'id' => $this->primaryKey(),
+                'name' => $this->string(255)->notNull(),
+                'data' => $this->longText()->notNull(),
+                'dateCreated' => $this->dateTime()->notNull(),
+                'dateUpdated' => $this->dateTime()->notNull(),
+                'uid' => $this->uid(),
+            ]);
+
+            $this->createIndex(null, '{{%awesemo_artifacts}}', ['name'], true);
+        }
+
         return true;
     }
 
     public function safeDown(): bool
     {
+        $this->dropTableIfExists('{{%awesemo_artifacts}}');
         $this->dropTableIfExists('{{%awesemo_customicons}}');
 
         return true;

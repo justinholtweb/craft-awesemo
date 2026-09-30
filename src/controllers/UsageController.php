@@ -18,15 +18,15 @@ class UsageController extends Controller
 
         $plugin = Plugin::getInstance();
         $usage = $plugin->usage->cached();
-        $spritePath = $plugin->svg->spritePath();
+        $spriteFile = $plugin->svg->spriteFile();
 
         return $this->renderTemplate('awesemo/usage/_index', [
             'usage' => $usage,
             'canManage' => Craft::$app->getUser()->checkPermission(Plugin::PERMISSION_MANAGE),
             'sprite' => [
-                'built' => is_file($spritePath),
-                'builtAt' => is_file($spritePath) ? filemtime($spritePath) : null,
-                'bytes' => is_file($spritePath) ? filesize($spritePath) : 0,
+                'built' => $spriteFile !== null,
+                'builtAt' => $spriteFile !== null ? filemtime($spriteFile) : null,
+                'bytes' => $spriteFile !== null ? filesize($spriteFile) : 0,
                 'url' => $plugin->svg->getSpriteUrl(),
             ],
             'mode' => $plugin->getSettings()->mode,

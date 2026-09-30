@@ -26,6 +26,8 @@ class Usage extends Component
     /** Element rows are read in batches; a big site has a lot of content and this is a scan. */
     public int $batchSize = 500;
 
+    private const FILE = 'usage.json';
+
     /** How many places to remember per icon. Enough to answer "where", not a second database. */
     public int $maxPlacesPerIcon = 25;
 
@@ -62,7 +64,7 @@ class Usage extends Component
         ];
 
         if ($save) {
-            file_put_contents($this->filePath(), Json::encode($result));
+            Plugin::getInstance()->artifacts->put(self::FILE, Json::encode($result));
         }
 
         return $result;
@@ -70,13 +72,13 @@ class Usage extends Component
 
     public function cached(): ?array
     {
-        $file = $this->filePath();
+        $json = Plugin::getInstance()->artifacts->get(self::FILE);
 
-        if (!is_file($file)) {
+        if ($json === null) {
             return null;
         }
 
-        $decoded = Json::decodeIfJson((string)file_get_contents($file));
+        $decoded = Json::decodeIfJson($json);
 
         return is_array($decoded) ? $decoded : null;
     }
@@ -98,7 +100,7 @@ class Usage extends Component
 
     public function clear(): void
     {
-        @unlink($this->filePath());
+        Plugin::getInstance()->artifacts->delete(self::FILE);
     }
 
     // -------------------------------------------------------------------------
@@ -287,10 +289,5 @@ class Usage extends Component
             'label' => (string)$element,
             'url' => $element->getCpEditUrl(),
         ];
-    }
-
-    private function filePath(): string
-    {
-        return Plugin::getInstance()->catalog->getStoragePath() . DIRECTORY_SEPARATOR . 'usage.json';
     }
 }

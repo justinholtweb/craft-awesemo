@@ -153,9 +153,7 @@ class Health extends Component
         }
 
         if ($settings->mode === Settings::MODE_SPRITE) {
-            $sprite = $plugin->svg->spritePath();
-
-            if (!is_file($sprite)) {
+            if ($plugin->svg->spriteFile() === null) {
                 $issues[] = new HealthIssue(
                     key: 'sprite-missing',
                     level: HealthIssue::ERROR,

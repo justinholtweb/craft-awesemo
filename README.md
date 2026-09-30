@@ -138,7 +138,8 @@ of blank squares fails where somebody is looking.
 
 ## How it stores things
 
-One database table, for uploaded icons. Everything else is derived data in `storage/awesemo/`:
+Two database tables: one for uploaded icons, one holding a copy of everything in
+`storage/awesemo/` except the subset. The files are what requests read:
 
 | File | What | Read by |
 | --- | --- | --- |
@@ -153,8 +154,11 @@ On a stock Font Awesome 6 free install that is a 57 KB file on the hot path and 
 a normal request never opens. `<key>` hashes the source config, so changing version or kit builds
 a new catalogue beside the old one — and changing back is instant.
 
-Rebuild after a deploy that wipes `storage/`; nothing is lost that a single download cannot
-restore.
+The database copy is for hosts where `storage/` does not outlive the server: Craft Cloud,
+containers, load-balanced servers. A server that lacks a file restores it from its row the first
+time something asks, so a new container starts with the catalogue, the sprite and the usage scan
+already there. Nothing is downloaded again. The subset is left out on purpose: each server
+rebuilds its own from the path data, one icon at a time.
 
 ---
 

@@ -17,6 +17,7 @@ use craft\web\View;
 use justinholtweb\awesemo\fields\IconField;
 use justinholtweb\awesemo\fields\IconsField;
 use justinholtweb\awesemo\models\Settings;
+use justinholtweb\awesemo\services\Artifacts;
 use justinholtweb\awesemo\services\Catalog;
 use justinholtweb\awesemo\services\CustomIcons;
 use justinholtweb\awesemo\services\Delivery;
@@ -39,6 +40,7 @@ use yii\base\Event;
  * copies end up on the page and fight, and the markup is stuck as a web font even when inline
  * SVG would be faster and cleaner.
  *
+ * @property-read Artifacts $artifacts
  * @property-read Sources $sources
  * @property-read Catalog $catalog
  * @property-read Icons $icons
@@ -60,7 +62,7 @@ class Plugin extends BasePlugin
     /** Log category used by everything in the plugin. */
     public const LOG_CATEGORY = 'awesemo';
 
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.1.0';
 
     public bool $hasCpSection = true;
 
@@ -70,6 +72,7 @@ class Plugin extends BasePlugin
     {
         return [
             'components' => [
+                'artifacts' => Artifacts::class,
                 'sources' => Sources::class,
                 'catalog' => Catalog::class,
                 'icons' => Icons::class,
