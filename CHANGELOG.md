@@ -1,7 +1,6 @@
 # Release Notes for Awesemo
 
-## Unreleased
-
+## 5.1.0 — 2026-10-09
 ### Added
 
 - **The Icon and Icons fields are in GraphQL.** Each icon is an `AwesemoIcon` object with its name,
