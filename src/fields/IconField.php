@@ -8,6 +8,8 @@ use craft\base\Field;
 use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\helpers\Json;
+use GraphQL\Type\Definition\Type;
+use justinholtweb\awesemo\gql\types\IconType;
 use justinholtweb\awesemo\models\Icon;
 use justinholtweb\awesemo\models\RenderOptions;
 use justinholtweb\awesemo\Plugin;
@@ -124,6 +126,15 @@ class IconField extends Field
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         return ($value instanceof Icon ? $value : Icon::fromValue($value)) === null;
+    }
+
+    /**
+     * The icon as an `AwesemoIcon` object — name, style, classes, code point, path data and
+     * rendered markup, each computed only when a query asks for it.
+     */
+    public function getContentGqlType(): Type|array
+    {
+        return IconType::getType();
     }
 
     /** The element index column: the icon itself, which is the only useful preview there is. */

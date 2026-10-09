@@ -85,6 +85,15 @@ font when there is no path data rather than rendering nothing.
 Class spelling is version-aware in one function, `helpers\Names::styleClasses()`: `fa` on v4,
 `fas` on v5, `fa-solid` (+ family) on v6/7.
 
+### GraphQL
+
+`gql\types\IconType` is the `AwesemoIcon` object both fields return (`IconsField` as a list).
+Its markup fields go through `Icon::render()`, so a query and a template never disagree, and the
+expensive ones (`paths`, `svg`, `html`) only run when selected. Render arguments are a fixed,
+presentational list — no free-form attributes from API clients. No GraphQL permission of its own:
+an icon is readable wherever its entry is. `tests/integration/graphql.php` builds a throwaway
+channel and runs real queries through `Gql::executeQuery()`.
+
 ### Rich text stores markup, not a reference tag
 
 Unlike `[[project_craft_legs]]` and `[[craft-eye project]]`, there is no element and no ref tag:
@@ -116,6 +125,10 @@ time, which is what stops "switch to SVG mode" from orphaning everything already
   Same family as the note in `[[craft-plugin-gotchas]]`; concatenate instead.
 - **`Html::renderTagAttributes` normalises inline styles**, so an assertion on `color:#c00` fails
   against the emitted `color: #c00;`. Match the declaration, not the spacing.
+- **`Gql::flushCaches()` between two queries in one process breaks the second** with "multiple
+  types named QueryArgument" once the first schema could read entries: `QueryArgument` is a
+  static singleton the flush does not reset. Run the no-access schema first, flush once, then
+  every query for the reader without flushing again.
 
 See also `[[craft-plugin-gotchas]]` in the shared memory for family-wide traps.
 
@@ -182,6 +195,7 @@ No local PHP on this Mac. Everything runs inside the plugin-testing container:
 
 ```sh
 docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/checks.php   # 112 checks
+docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/graphql.php  # 19 checks
 docker exec ddev-plugin-testing-web bash -c 'find /var/www/craft-awesemo/src -name "*.php" -print0 | xargs -0 -n1 php -l'
 node --check src/web/assets/**/dist/*.js   # the JS has no build step and no test runner
 ```

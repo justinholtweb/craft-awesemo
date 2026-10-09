@@ -110,6 +110,13 @@ which is what you want for `version` on a site where staging and production must
 that comes out matches whichever version is live — `fa` on v4, `fas` on v5, `fa-solid` plus the
 family on 6 and 7.
 
+## Does it work headless?
+
+Yes. The Icon and Icons fields are in Craft's GraphQL API as an `AwesemoIcon` type: classes for a
+front end that loads Font Awesome's stylesheet, path data and a viewBox for one that builds its own
+`<svg>`, or finished markup — the same markup a template would get. See **GraphQL** under
+[Usage](https://justinholt.com/plugins/craft-awesemo/docs/usage).
+
 ## Which versions of Craft?
 
 Craft CMS 5.3 or later, PHP 8.2 or later. No runtime dependencies.

@@ -6,6 +6,8 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\helpers\Html;
 use craft\helpers\Json;
+use GraphQL\Type\Definition\Type;
+use justinholtweb\awesemo\gql\types\IconType;
 use justinholtweb\awesemo\models\Icon;
 use justinholtweb\awesemo\models\RenderOptions;
 use justinholtweb\awesemo\Plugin;
@@ -118,6 +120,12 @@ class IconsField extends IconField
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         return $this->normalizeValue($value, $element) === [];
+    }
+
+    /** A list of `AwesemoIcon` objects, in the author's order. */
+    public function getContentGqlType(): Type|array
+    {
+        return Type::listOf(Type::nonNull(IconType::getType()));
     }
 
     protected function previewHtml(mixed $value, ElementInterface $element): string

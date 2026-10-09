@@ -1,5 +1,15 @@
 # Release Notes for Awesemo
 
+## Unreleased
+
+### Added
+
+- **The Icon and Icons fields are in GraphQL.** Each icon is an `AwesemoIcon` object with its name,
+  style, family, key, label, web-font classes, code point, SVG viewBox and path data, a complete
+  `<svg>` (or just its contents), and `html` — the same markup `{{ entry.icon }}` renders, with
+  `mode`, `size`, `fixedWidth`, `animation`, `label`, `title` and `class` arguments. Before this
+  both fields came back as a bare string, so a headless front end had nothing to draw with.
+
 ## 5.0.1 — 2026-09-30
 
 ### Fixed

@@ -87,6 +87,14 @@ text that already says what it means.
 Both can be restricted to particular styles, given a default, and optionally let the author set
 size and fixed width per value.
 
+Both are in GraphQL as an `AwesemoIcon` type — name, style, family, classes, code point, SVG path
+data, a complete `<svg>`, or the same markup `{{ entry.icon }}` renders — so a headless front end
+needs no Twig at all:
+
+```graphql
+myIconField { name classes viewBox paths svg html(mode: "webfont", size: "lg") }
+```
+
 ---
 
 ## Rich text

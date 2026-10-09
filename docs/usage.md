@@ -104,6 +104,47 @@ expect.
 Restrict a field to particular styles, give it a default, cap the number of icons, and optionally
 let authors set size and fixed width per value. See [Configuration](https://justinholt.com/plugins/craft-awesemo/docs/configuration).
 
+### GraphQL
+
+Both fields are in Craft's GraphQL API. An Icon field is an `AwesemoIcon` object and an Icons
+field is a list of them, so a headless front end gets the icon in whatever shape it draws with —
+classes, path data or finished markup — without the Twig function:
+
+```graphql
+{
+  entries(section: "features") {
+    ... on feature_Entry {
+      myIconField {
+        name          # user
+        style         # solid
+        family        # classic
+        key           # solid:user
+        label         # User
+        classes       # fa-solid fa-user — for a site that loads the stylesheet
+        unicode       # f007 — for CSS `content`
+        viewBox       # 0 0 448 512
+        paths         # SVG path data: one, or two for duotone (secondary, then primary)
+        svg           # a complete <svg> element
+        inner: svg(format: "inner")              # just what goes inside one
+        html(mode: "webfont", size: "lg")        # exactly what {{ entry.myIconField }} renders
+        options       # the size/animation the author set on this value, as JSON
+      }
+      myIconsField { key svg(label: "Feature") }
+    }
+  }
+}
+```
+
+`svg` and `html` take `label` (an accessible name — without one the icon is `aria-hidden`),
+`title` and `class`; `html` also takes `mode` (`webfont`, `svg`, `sprite`), `size`, `fixedWidth`
+and `animation`, layered over whatever the author chose in the field. `svg`, `viewBox` and `paths`
+are null when the catalogue has no path data for the icon (a kit or a stylesheet-only source), and
+`paths` is null for an uploaded icon — use `svg` for those. `glyph`, `custom` and `available` are
+there too.
+
+Nothing new to permit: the icons come with the entry, so a schema that can read the section can
+read its icons.
+
 ## Rich text
 
 CKEditor and Redactor each get a toolbar button that opens the picker and inserts plain markup:
