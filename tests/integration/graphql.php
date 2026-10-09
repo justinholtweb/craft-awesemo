@@ -22,6 +22,7 @@ $app = require CRAFT_VENDOR_PATH . '/craftcms/cms/bootstrap/console.php';
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fieldlayoutelements\entries\EntryTitleField;
+use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -165,8 +166,9 @@ try {
 $gql = Craft::$app->getGql();
 $typeName = Entry::gqlTypeName($entryType);
 
-$allowed = new GqlSchema(['name' => 'Awesemo can read', 'scope' => ["sections.{$section->uid}:read"]]);
-$denied = new GqlSchema(['name' => 'Awesemo cannot read', 'scope' => []]);
+$allowed = new GqlSchema(['name' => 'Awesemo can read', 'scope' => ["sections.{$section->uid}:read"], 'uid' => StringHelper::UUID()]);
+// Fresh UIDs: Craft keys its GraphQL result cache by schema UID, and UID-less schemas share one.
+$denied = new GqlSchema(['name' => 'Awesemo cannot read', 'scope' => [], 'uid' => StringHelper::UUID()]);
 
 $run = function(GqlSchema $schema, string $selection) use ($gql, $handle, $typeName): array {
     return $gql->executeQuery(
