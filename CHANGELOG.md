@@ -1,5 +1,44 @@
 # Release Notes for Awesemo
 
+## 6.0.0-beta.1 — 2026-11-27
+
+Awesemo for Craft 6: a native port, with no Yii adapter. Everything in 5.2.0 is here, with the same
+MCP tool names, GraphQL types and stored field values.
+
+### Added
+
+- Blade: `@awesemo('solid:user', ['size' => 'lg'])`, `@awesemoIcons($html)` and
+  `<x-awesemo-icon name="solid:user" size="lg" />`, alongside the Twig function and filter. The
+  `awesemo` template variable works in both.
+- Laravel's scheduler rebuilds a stale catalogue once a week (`awesemo:catalog:build --if-stale`),
+  so patch releases of the version range in settings arrive on their own. Turn it off with
+  **Refresh the catalogue on a schedule**.
+- **Rebuild catalogue** and **Scan the site** run as queued jobs, with a “now, not in the
+  background” option for sites without a queue runner.
+- An `Events\CatalogBuilt` event after every successful build.
+- The usage scan reads Blade templates too.
+
+### Changed
+
+- Needs Craft 6 and PHP 8.5. Console commands are Artisan commands (`php artisan
+  awesemo:catalog:build`); the Craft 5 names still work as aliases.
+- The field input is a Craft 6 control component; the picker is a native dialog. Icons in an Icons
+  field are reordered with up and down buttons.
+- The CKEditor button is registered as a CKEditor 6 package, and CKEditor's HTML sanitiser keeps
+  `data-awesemo` and `aria-hidden` on icons (replacing the HTML Purifier configuration).
+- Downloads go through Laravel's HTTP client, and the catalogue build lock is a cache lock.
+- A new icon.
+
+### Removed
+
+- The Redactor integration. There is no Redactor for Craft 6; markup it wrote still renders, and
+  `|awesemoIcons` still upgrades it.
+
+### Upgrading
+
+Upgrade to Awesemo 5.2 on Craft 5 first. On Craft 6, run the migrations: they rename the field
+classes in `fields` and project config. Tables, stored values and settings are unchanged.
+
 ## 5.2.0 — 2026-11-27
 
 ### Added

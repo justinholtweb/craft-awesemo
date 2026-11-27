@@ -2,7 +2,7 @@
 title: Usage
 slug: usage
 order: 30
-summary: Twig, fields, CKEditor and Redactor, custom icons, the sprite, and the console.
+summary: Twig and Blade, fields, CKEditor, custom icons, the sprite, and the console.
 ---
 
 ## Twig
@@ -65,6 +65,19 @@ That is the right way round: nearly every icon in a CMS sits next to text that a
 it means, and a screen reader announcing "trash" after "Delete" is noise. `title` is a tooltip and
 is not an accessible name — use `label` when the icon is the only thing there.
 
+### Blade
+
+On Craft 6 the same thing works in Blade:
+
+```blade
+@awesemo('user')
+@awesemo('brands:github', ['size' => 'lg', 'label' => 'GitHub'])
+<x-awesemo-icon name="solid:star" size="2x" fixed-width />
+@awesemoIcons($entry->body)
+```
+
+The `awesemo` variable is there too: `$awesemo->icon('user')`, `$awesemo->head()`.
+
 ### The rest of the API
 
 ```twig
@@ -113,7 +126,7 @@ any spelling a template accepts. See
 
 ## Rich text
 
-CKEditor and Redactor each get a toolbar button that opens the picker and inserts plain markup:
+CKEditor gets a toolbar button, **Insert icon**, that opens the picker and inserts plain markup:
 
 ```html
 <i class="fa-solid fa-user" data-awesemo="solid:user" aria-hidden="true"></i>
@@ -124,9 +137,11 @@ the plugin being removed, and moves between editors untouched.
 
 Two things are worth knowing:
 
-- **Redactor gets a `<span>`, not an `<i>`.** Redactor rewrites `<i>` to `<em>` on the way out and
-  the rename costs the attributes. Font Awesome renders from the classes and does not care which
-  element carries them.
+- **Add the button to the field's toolbar.** In the CKEditor field's settings, drag **Insert
+  icon** into the toolbar.
+- **Redactor (Craft 5 only) gets a `<span>`, not an `<i>`.** Redactor rewrites `<i>` to `<em>` on
+  the way out and the rename costs the attributes. There is no Redactor on Craft 6; markup it wrote
+  still renders and `|awesemoIcons` still upgrades it.
 - **CKEditor's button is disabled when the selection is a block widget** — an image, a table.
   That is correct behaviour and looks exactly like a broken button. Put the caret in a paragraph.
 
@@ -163,8 +178,8 @@ Sprite mode renders `<use href="/awesemo/sprite.svg#solid-user">`. The sprite is
 icons this site actually uses, which the usage scan finds:
 
 ```sh
-php craft awesemo/icons/usage    # scan templates and element content
-php craft awesemo/icons/sprite   # build the sprite from that scan
+php artisan awesemo:icons:usage    # scan templates and element content
+php artisan awesemo:icons:sprite   # build the sprite from that scan
 ```
 
 Run them in that order, and run them in your deploy. An icon that renders before it is in the
@@ -173,25 +188,31 @@ sprite is drawn from the path data instead, so a stale sprite degrades rather th
 ## The console
 
 ```sh
-php craft awesemo/catalog/build          # download the icon list for the configured source
-php craft awesemo/catalog/info           # what is installed, and where it came from
-php craft awesemo/catalog/search coffee  # look a name up the way a template would
-php craft awesemo/catalog/clear          # throw the built artifacts away
-php craft awesemo/icons/usage            # every icon this site references, and the dead ones
-php craft awesemo/icons/sprite           # build the subset sprite from that scan
-php craft awesemo/health/check           # non-zero on an error; --strict for warnings too
+php artisan awesemo:catalog:build          # download the icon list for the configured source
+php artisan awesemo:catalog:info           # what is installed, and where it came from
+php artisan awesemo:catalog:search coffee  # look a name up the way a template would
+php artisan awesemo:catalog:clear          # throw the built artifacts away
+php artisan awesemo:icons:usage            # every icon this site references, and the dead ones
+php artisan awesemo:icons:sprite           # build the subset sprite from that scan
+php artisan awesemo:health:check           # non-zero on an error; --strict for warnings too
 ```
 
 A deploy that ends in:
 
 ```sh
-php craft awesemo/catalog/build
-php craft awesemo/icons/usage
-php craft awesemo/icons/sprite
-php craft awesemo/health/check
+php artisan awesemo:catalog:build
+php artisan awesemo:icons:usage
+php artisan awesemo:icons:sprite
+php artisan awesemo:health:check
 ```
 
 fails loudly instead of shipping a page of blank squares.
+
+> **Craft 5:** run these as `php craft awesemo/catalog/build` and so on — the same commands, with slashes. On Craft 6 those names still work as aliases.
+
+On Craft 6, Laravel's scheduler also rebuilds a stale catalogue once a week (with
+`php artisan schedule:run` in cron), and **Rebuild catalogue** and **Scan the site** in the control
+panel run as queued jobs.
 
 ## What it writes
 
