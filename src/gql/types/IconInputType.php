@@ -7,6 +7,7 @@ use craft\helpers\Json;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\Type;
 use justinholtweb\awesemo\models\Icon;
+use justinholtweb\awesemo\models\RenderOptions;
 use justinholtweb\awesemo\Plugin;
 
 /**
@@ -52,7 +53,7 @@ class IconInputType
                 ],
                 'options' => [
                     'type' => Type::string(),
-                    'description' => 'Render options as JSON, as `AwesemoIcon.options` returns them, e.g. `{"size":"2x","fixedWidth":true}`. Only kept by fields that let authors set options.',
+                    'description' => 'Render options as JSON, as `AwesemoIcon.options` returns them, e.g. `{"size":"2x","fixedWidth":true}`. Presentational options only (size, fixedWidth, animation, rotate, flip, pull, border, inverse, label, title, class, color); anything else is dropped.',
                 ],
             ],
             'normalizeValue' => [self::class, 'normalize'],
@@ -100,14 +101,16 @@ class IconInputType
                 'name' => is_array($requested) ? $requested['name'] : $value['name'],
                 'style' => $style,
                 'family' => $family,
-                'options' => is_array($options) ? $options : null,
+                'options' => is_array($options) ? (RenderOptions::sanitizeStored($options) ?: null) : null,
             ], static fn($v) => $v !== null);
         }
 
         $stored = $icon->forStorage();
         unset($stored['options']);
+        // Content, not code: the same presentational allowlist every stored value gets.
+        $options = is_array($options) ? RenderOptions::sanitizeStored($options) : [];
 
-        if (is_array($options) && $options !== []) {
+        if ($options !== []) {
             $stored['options'] = $options;
         }
 

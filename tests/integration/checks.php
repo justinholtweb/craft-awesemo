@@ -986,6 +986,55 @@ check('with nothing anywhere, the picker builds the catalogue itself', function(
 });
 
 // -----------------------------------------------------------------------------
+section('Stored options are content, not code');
+
+check('a stored value cannot carry attributes, an element name, an id or free-form CSS', function() {
+    $icon = Icon::fromValue(Json::encode(['name' => 'user', 'style' => 'solid', 'options' => [
+        'onmouseover' => 'alert(1)',
+        'attributes' => ['onclick' => 'alert(2)'],
+        'tag' => 'img src=x onerror=alert(3)',
+        'id' => 'x" onfocus="alert(4)',
+        'color' => 'red;background:url(javascript:alert(5))',
+        'rotate' => '90deg;background:url(x)',
+        'class' => 'ok" onblur="alert(6)',
+        'size' => '2x',
+        'fixedWidth' => true,
+    ]]));
+    $html = (string)$icon->render(['mode' => Settings::MODE_WEBFONT]);
+
+    foreach (['onmouseover', 'onclick', 'onerror', 'onfocus', 'onblur', 'javascript', '<img', 'background'] as $bad) {
+        if (str_contains($html, $bad)) {
+            return "$bad survived: $html";
+        }
+    }
+
+    return str_contains($html, 'fa-2x') && str_contains($html, 'fa-fw') && str_starts_with($html, '<i ') ?: $html;
+});
+
+check('presentational stored options still work', function() {
+    $stored = justinholtweb\awesemo\models\RenderOptions::sanitizeStored([
+        'size' => 'lg', 'animation' => 'spin', 'rotate' => 90, 'flip' => 'both', 'pull' => 'left',
+        'label' => 'Account', 'color' => '#c00', 'class' => 'one two', 'border' => 1, 'nonsense' => 'x',
+    ]);
+
+    return $stored === [
+        'size' => 'lg', 'animation' => 'spin', 'rotate' => '90', 'flip' => 'both', 'pull' => 'left',
+        'label' => 'Account', 'color' => '#c00', 'class' => ['one', 'two'], 'border' => true,
+    ] ?: json_encode($stored);
+});
+
+check('template options keep data attributes, but never an event handler or a broken name', function() {
+    $html = (string)Plugin::getInstance()->icons->render('solid:user', [
+        'mode' => Settings::MODE_WEBFONT,
+        'data-track' => 'nav',
+        'onclick' => 'alert(1)',
+        'x" onmouseover="alert(2)' => 'y',
+    ]);
+
+    return str_contains($html, 'data-track="nav"') && !str_contains($html, 'onclick') && !str_contains($html, 'onmouseover') ?: $html;
+});
+
+// -----------------------------------------------------------------------------
 section('Control panel sidebar');
 
 check('blank sidebar settings are stored as null and change nothing', function() use ($plugin) {

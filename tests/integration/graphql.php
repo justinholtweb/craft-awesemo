@@ -450,6 +450,26 @@ check('a mutation sets an Icon field from any spelling, and the Icons field from
         ?: json_encode([$icon?->getKey(), array_map(static fn($i) => $i->forStorage(), $icons)]);
 });
 
+check('a mutation cannot store an event handler or free-form CSS in options', function() use ($gql, $allowed, $mutationName, $entry) {
+    if ($mutationName === null) {
+        return 'no save mutation for the fixture';
+    }
+
+    $hostile = json_encode(['onmouseover' => 'alert(1)', 'attributes' => ['onclick' => 'alert(2)'], 'color' => 'red;background:url(javascript:alert(3))', 'size' => 'lg']);
+    $result = $gql->executeQuery($allowed, 'mutation { ' . $mutationName . '(id: ' . $entry->id . ', awesemoIcon: { name: "user", options: ' . json_encode($hostile) . ' }) { id } }');
+
+    if (!empty($result['errors'])) {
+        return json_encode($result['errors']);
+    }
+
+    Craft::$app->getElements()->invalidateCachesForElement($entry);
+    $icon = Entry::find()->id($entry->id)->status(null)->one()->getFieldValue('awesemoIcon');
+    $html = (string)$icon->render(['mode' => 'webfont']);
+
+    return ($icon->forStorage()['options'] ?? null) === ['size' => 'lg'] && !str_contains($html, 'alert') && str_contains($html, 'fa-lg')
+        ?: json_encode([$icon->forStorage(), $html]);
+});
+
 check('a mutation with an icon that does not exist fails, naming it', function() use ($gql, $allowed, $mutationName, $entry) {
     if ($mutationName === null) {
         return 'no save mutation for the fixture';

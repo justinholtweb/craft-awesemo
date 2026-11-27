@@ -36,6 +36,15 @@
   PHP did not. Only a changed value is checked, so an icon that a newer Font Awesome version
   dropped never blocks an unrelated edit. The Health screen still reports those.
 
+### Security
+
+- An icon’s stored options are now limited to presentational ones (size, fixed width, animation,
+  rotation, flip, pull, border, inverse, label, title, classes and a plain colour), each checked,
+  whenever a value is read or written. Before this, any other key in a field’s stored JSON was
+  rendered as an HTML attribute, so a crafted value could carry an event handler. Rows saved before
+  this release are cleaned when they are read. Attribute names passed from templates are also
+  checked, and event handler attributes are dropped.
+
 ## 5.1.0 — 2026-10-09
 ### Added
 

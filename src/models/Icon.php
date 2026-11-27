@@ -101,7 +101,11 @@ class Icon implements Stringable, JsonSerializable
             $options = Json::decodeIfJson($options);
         }
 
-        if (is_array($options) && $options) {
+        // Everything that reaches here is a stored value or one about to be stored, so its
+        // options are content, not code: presentational ones only.
+        $options = is_array($options) ? RenderOptions::sanitizeStored($options) : [];
+
+        if ($options) {
             $icon->options = RenderOptions::fromArray($options);
         }
 
