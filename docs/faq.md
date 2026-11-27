@@ -96,12 +96,13 @@ reading both is noise.
 
 ## Does it work with CKEditor and Redactor?
 
-Both, with a toolbar button each. They activate only when those plugins are installed, and they
-insert the same markup, so content moves between the two editors untouched.
+CKEditor on Craft 5 and Craft 6, with a toolbar button. Redactor on Craft 5 only, because there is
+no Redactor for Craft 6. They insert the same markup, so content moves between the two editors
+untouched, and markup Redactor wrote keeps rendering after a move to Craft 6.
 
 ## Can I lock the version per environment?
 
-Yes — put it in `config/awesemo.php`. A setting in the config file is locked in the control panel,
+Yes — put it in `config/craft/awesemo.php` (Craft 5: `config/awesemo.php`). A setting in the config file is locked in the control panel,
 which is what you want for `version` on a site where staging and production must not drift.
 
 ## Which versions of Font Awesome are supported?
@@ -114,12 +115,22 @@ family on 6 and 7.
 
 Yes. The Icon and Icons fields are in Craft's GraphQL API as an `AwesemoIcon` type: classes for a
 front end that loads Font Awesome's stylesheet, path data and a viewBox for one that builds its own
-`<svg>`, or finished markup — the same markup a template would get. See **GraphQL** under
-[Usage](https://justinholt.com/plugins/craft-awesemo/docs/usage).
+`<svg>`, or finished markup — the same markup a template would get. Mutations write them, and
+`awesemoDelivery` tells a front end which version to load. See
+[GraphQL](https://justinholt.com/plugins/craft-awesemo/docs/graphql).
+
+## Can an AI agent use it?
+
+Yes. On Craft 6, and on Craft 5.12.1 and later, Awesemo adds tools to Craft's MCP server: an agent
+can search icons, resolve any spelling, set Icon fields and insert the same markup the editor
+button does. See [MCP](https://justinholt.com/plugins/craft-awesemo/docs/mcp).
 
 ## Which versions of Craft?
 
-Craft CMS 5.3 or later, PHP 8.2 or later. No runtime dependencies.
+Awesemo 6 is for Craft 6 and PHP 8.5, and is in beta, like Craft 6 itself. Awesemo 5.2 is for
+Craft 5.3 and later on PHP 8.2, and is stable. Both are free, with the same features apart from
+Blade and the scheduled refresh (Craft 6) and Redactor (Craft 5). See
+[Upgrading to Craft 6](https://justinholt.com/plugins/craft-awesemo/docs/upgrading).
 
 ## Why is it called Awesemo?
 

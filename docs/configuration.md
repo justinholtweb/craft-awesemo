@@ -6,7 +6,7 @@ summary: Where Font Awesome comes from, how it is delivered, how icons render, a
 ---
 
 Settings live at **Settings → Plugins → Awesemo**, and every one of them can be set in
-`config/awesemo.php` instead. Nothing is marked required — a required rule would stop a fresh
+`config/craft/awesemo.php` instead (Craft 5: `config/awesemo.php`). Nothing is marked required — a required rule would stop a fresh
 install saving *any* setting until that one field was filled in.
 
 ## Where Font Awesome comes from
@@ -132,7 +132,7 @@ The health screen says all of this out loud rather than leaving you to work it o
 
 ```php
 <?php
-// config/awesemo.php
+// config/craft/awesemo.php — on Craft 5, config/awesemo.php
 return [
     'source' => 'cdn',
     'version' => '6.7.2',
@@ -174,6 +174,25 @@ usage scan, building the sprite, and the Custom icons screen entirely.
 
 Without it a user can still open the Icons screen, search it, and use the picker everywhere it
 appears — which is the point, because that is all most authors need.
+
+The same split applies to Awesemo's [MCP tools](https://justinholt.com/plugins/craft-awesemo/docs/mcp).
+
+## Scheduled refresh (Craft 6)
+
+**Refresh the catalogue on a schedule** — on by default. Laravel's scheduler rebuilds the catalogue
+once a week if it is older than **Catalogue is stale after**, so patch releases of the version range
+in settings arrive without anyone asking. It needs `php artisan schedule:run` in cron, like any
+Laravel schedule. Craft 5 has no equivalent; rebuild in your deploy instead.
+
+## Control panel sidebar
+
+- **Sidebar label** — what the nav item says. Empty for *Awesemo*.
+- **Sidebar icon** — any icon from Craft's own icon picker. Empty for Awesemo's.
+- **Custom SVG icon** — paste one `<svg>` element to use instead. It is sanitised every time it
+  is drawn, and a single-colour icon drawn in `currentColor` matches the rest of the sidebar.
+
+An override set in Craft's **Settings → Control Panel Navigation** still wins. A value that can't
+be drawn falls back to Awesemo's own icon rather than breaking the nav.
 
 ## Next
 

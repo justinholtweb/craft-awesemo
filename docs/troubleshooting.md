@@ -8,8 +8,10 @@ summary: Blank squares, missing icons, two copies fighting, and what the health 
 ## Start here
 
 ```sh
-php craft awesemo/health/check
+php artisan awesemo:health:check
 ```
+
+> **Craft 5:** run these as `php craft awesemo/catalog/build` and so on — the same commands, with slashes. On Craft 6 those names still work as aliases.
 
 Or open **Awesemo → Health**. It covers the failures that are silent by design — an icon that does
 not exist renders as nothing, which looks like a spacing bug rather than a missing icon. Almost
@@ -32,7 +34,7 @@ The stylesheet is not on the page. In order of likelihood:
 The name does not resolve. Check it the way a template would:
 
 ```sh
-php craft awesemo/catalog/search thumbs
+php artisan awesemo:catalog:search thumbs
 ```
 
 Usual causes:
@@ -46,7 +48,7 @@ Usual causes:
 To find every one of them at once, across templates *and* element content:
 
 ```sh
-php craft awesemo/icons/usage
+php artisan awesemo:icons:usage
 ```
 
 The Usage screen then shows each unknown name and every template and entry it is written in.
@@ -80,8 +82,8 @@ nothing.
 Sprite mode points every icon at `/awesemo/sprite.svg`, which does not exist until it is built:
 
 ```sh
-php craft awesemo/icons/usage
-php craft awesemo/icons/sprite
+php artisan awesemo:icons:usage
+php artisan awesemo:icons:sprite
 ```
 
 In that order — the sprite is built from what the scan found. Also check the **sprite route**
@@ -92,7 +94,7 @@ setting is on.
 No catalogue has been built for the current source.
 
 ```sh
-php craft awesemo/catalog/build
+php artisan awesemo:catalog:build
 ```
 
 Remember that `<key>` hashes the source configuration: changing the version, the provider or the
@@ -109,13 +111,13 @@ If it does happen, the database copy is missing too. That means the catalogue wa
 5.0.1 on a server whose disk has since been wiped. One download restores it:
 
 ```sh
-php craft awesemo/catalog/build
-php craft awesemo/icons/usage
-php craft awesemo/icons/sprite
+php artisan awesemo:catalog:build
+php artisan awesemo:icons:usage
+php artisan awesemo:icons:sprite
 ```
 
 Opening the icon picker in the control panel also builds the catalogue. It is safe to keep these
-commands in a deploy script, followed by `awesemo/health/check`: a catalogue that already exists
+commands in a deploy script, followed by `awesemo:health:check`: a catalogue that already exists
 is skipped.
 
 ## The version in settings is not the version on the page
@@ -124,23 +126,24 @@ Expected, if the version is a range. `6` lets the CDN serve the newest release i
 catalogue records the concrete version it resolved to:
 
 ```sh
-php craft awesemo/catalog/info
+php artisan awesemo:catalog:info
 ```
 
 or `{{ craft.awesemo.version() }}`. Pin an exact version if staging and production must not drift
-— and pin it in `config/awesemo.php` rather than the control panel, so it cannot be changed by
+— and pin it in `config/craft/awesemo.php` (Craft 5: `config/awesemo.php`) rather than the control panel, so it cannot be changed by
 hand on one environment.
 
 ## The editor button does nothing
 
 - **CKEditor:** the button is disabled while the selection is a block widget — an image, a table.
   That is correct, and indistinguishable from a broken button. Put the caret in a paragraph.
-- **Redactor:** if an icon is inserted but comes back as `<em>` with no classes, that is
+- **Redactor (Craft 5):** if an icon is inserted but comes back as `<em>` with no classes, that is
   Redactor's own tag rewriting plus HTML Purifier. Awesemo inserts a `<span>` for exactly this
   reason; content written by an older version is upgraded by `|awesemoIcons`, which handles `<i>`,
   `<span>` and `<em>`.
-- **Neither button appears:** the integrations activate only when those plugins are installed.
-  Clear caches after installing one: `php craft clear-caches/cp-resources`.
+- **No button appears:** the integration activates only when CKEditor is installed, and on Craft 6
+  the **Insert icon** button has to be added to the field's toolbar in its settings. On Craft 5,
+  clear caches after installing an editor: `php craft clear-caches/cp-resources`.
 
 ## An author's icon is fine in the control panel and missing on the front end
 

@@ -75,6 +75,11 @@ classes in `fields` and project config. Tables, stored values and settings are u
   PHP did not. Only a changed value is checked, so an icon that a newer Font Awesome version
   dropped never blocks an unrelated edit. The Health screen still reports those.
 
+### Fixed
+
+- The Health screen’s “Nothing to report” now appears when every check passes. The usage check
+  always reports an OK result of its own, which used to count as something to report.
+
 ### Security
 
 - An icon’s stored options are now limited to presentational ones (size, fixed width, animation,
