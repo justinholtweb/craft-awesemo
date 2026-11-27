@@ -1,47 +1,64 @@
 <?php
 
-namespace justinholtweb\awesemo;
+declare(strict_types=1);
 
-use Craft;
-use craft\base\Model;
-use craft\base\Plugin as BasePlugin;
-use craft\events\RegisterComponentTypesEvent;
-use craft\events\RegisterGqlQueriesEvent;
-use craft\events\RegisterGqlSchemaComponentsEvent;
-use craft\events\RegisterGqlTypesEvent;
-use craft\events\RegisterUrlRulesEvent;
-use craft\events\RegisterUserPermissionsEvent;
-use craft\helpers\Html;
-use craft\services\Fields;
-use craft\services\Gql;
-use craft\services\UserPermissions;
-use craft\web\Response;
-use craft\web\twig\variables\CraftVariable;
-use craft\web\UrlManager;
-use craft\web\View;
-use justinholtweb\awesemo\fields\IconField;
-use justinholtweb\awesemo\fields\IconsField;
-use justinholtweb\awesemo\gql\queries\AwesemoQueries;
-use justinholtweb\awesemo\gql\types\DeliveryType;
-use justinholtweb\awesemo\gql\types\IconInputType;
-use justinholtweb\awesemo\gql\types\IconType;
-use justinholtweb\awesemo\models\Icon;
-use justinholtweb\awesemo\models\Settings;
-use justinholtweb\awesemo\services\Artifacts;
-use justinholtweb\awesemo\services\Catalog;
-use justinholtweb\awesemo\services\CustomIcons;
-use justinholtweb\awesemo\services\Delivery;
-use justinholtweb\awesemo\services\Fetcher;
-use justinholtweb\awesemo\services\Health;
-use justinholtweb\awesemo\services\Icons;
-use justinholtweb\awesemo\services\Renderer;
-use justinholtweb\awesemo\services\Sources;
-use justinholtweb\awesemo\services\Svg;
-use justinholtweb\awesemo\services\Usage;
-use justinholtweb\awesemo\twig\AwesemoVariable;
-use justinholtweb\awesemo\twig\Extension;
+namespace JustinHoltWeb\Awesemo;
+
+use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Cp\Icons as CpIcons;
+use CraftCms\Cms\Cp\IconSets;
+use CraftCms\Cms\Gql\Events\GqlSchemaComponentsResolving;
+use CraftCms\Cms\Mcp\CapabilityRegistry;
+use CraftCms\Cms\Mcp\Events\CollectingServerInstructions;
+use CraftCms\Cms\Plugin\Plugin as BasePlugin;
+use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Twig\Events\TwigCreated;
+use CraftCms\Cms\Twig\Variables\CraftVariable;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiControlTypes;
+use CraftCms\Cms\User\Data\Permission;
+use CraftCms\Cms\View\Events\TemplateGlobalsResolving;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+use JustinHoltWeb\Awesemo\Console\Commands\CatalogBuildCommand;
+use JustinHoltWeb\Awesemo\Console\Commands\CatalogClearCommand;
+use JustinHoltWeb\Awesemo\Console\Commands\CatalogInfoCommand;
+use JustinHoltWeb\Awesemo\Console\Commands\CatalogSearchCommand;
+use JustinHoltWeb\Awesemo\Console\Commands\HealthCheckCommand;
+use JustinHoltWeb\Awesemo\Console\Commands\IconsSpriteCommand;
+use JustinHoltWeb\Awesemo\Console\Commands\IconsUsageCommand;
+use JustinHoltWeb\Awesemo\Fields\IconField;
+use JustinHoltWeb\Awesemo\Fields\IconsField;
+use JustinHoltWeb\Awesemo\Gql\Queries\AwesemoQueries;
+use JustinHoltWeb\Awesemo\Http\Middleware\DeliverFontAwesome;
+use JustinHoltWeb\Awesemo\Mcp\AwesemoTools;
+use JustinHoltWeb\Awesemo\Models\Settings;
+use JustinHoltWeb\Awesemo\RichText\CkeditorIntegration;
+use JustinHoltWeb\Awesemo\Services\Artifacts;
+use JustinHoltWeb\Awesemo\Services\Catalog;
+use JustinHoltWeb\Awesemo\Services\CustomIcons;
+use JustinHoltWeb\Awesemo\Services\Delivery;
+use JustinHoltWeb\Awesemo\Services\Fetcher;
+use JustinHoltWeb\Awesemo\Services\Health;
+use JustinHoltWeb\Awesemo\Services\Icons;
+use JustinHoltWeb\Awesemo\Services\Renderer;
+use JustinHoltWeb\Awesemo\Services\Sources;
+use JustinHoltWeb\Awesemo\Services\Svg;
+use JustinHoltWeb\Awesemo\Services\Usage;
+use JustinHoltWeb\Awesemo\Twig\AwesemoVariable;
+use JustinHoltWeb\Awesemo\Twig\Extension;
+use JustinHoltWeb\Awesemo\Ui\Controls\IconPickerControl;
+use JustinHoltWeb\Awesemo\Ui\SettingsForm;
+use JustinHoltWeb\Awesemo\View\BladeDirectives;
+use Override;
 use Throwable;
-use yii\base\Event;
+
+use function CraftCms\Cms\currentUser;
+use function CraftCms\Cms\t;
 
 /**
  * Awesemo — Font Awesome, managed.
@@ -51,398 +68,287 @@ use yii\base\Event;
  * copies end up on the page and fight, and the markup is stuck as a web font even when inline
  * SVG would be faster and cleaner.
  *
- * @property-read Artifacts $artifacts
- * @property-read Sources $sources
- * @property-read Catalog $catalog
- * @property-read Icons $icons
- * @property-read Renderer $renderer
- * @property-read Svg $svg
- * @property-read Delivery $delivery
- * @property-read Fetcher $fetcher
- * @property-read CustomIcons $customIcons
- * @property-read Usage $usage
- * @property-read Health $health
- * @property-read Settings $settings
+ * Services are container singletons. `Plugin::getInstance()->catalog` and friends are kept as
+ * read-only property hooks, so code written against Awesemo 5 reads the same.
  *
  * @method Settings getSettings()
  */
 class Plugin extends BasePlugin
 {
-    public const PERMISSION_MANAGE = 'awesemo:manageIcons';
+    public const string PERMISSION_MANAGE = 'awesemo:manageIcons';
 
-    /** Log category used by everything in the plugin. */
-    public const LOG_CATEGORY = 'awesemo';
+    /** Prefix for everything Awesemo logs, so it can be grepped out of the Laravel log. */
+    public const string LOG_PREFIX = '[awesemo] ';
 
-    /** The first Craft version whose MCP server Awesemo's tools are written for. */
-    public const MCP_MIN_CRAFT_VERSION = '5.12.1';
-
+    /** Unchanged from 5.x: the tables are the same. */
     public string $schemaVersion = '1.1.0';
+
+    /**
+     * Sites upgrade from the last Awesemo 5 release, so `database/migrations/Install.php` can
+     * describe the final schema and the upgrade migration only has to rename classes.
+     */
+    public string $minVersionRequired = '5.2.0';
 
     public bool $hasCpSection = true;
 
     public bool $hasCpSettings = true;
 
-    public static function config(): array
+    protected array $fieldTypes = [
+        IconField::class,
+        IconsField::class,
+    ];
+
+    protected array $commands = [
+        CatalogBuildCommand::class,
+        CatalogInfoCommand::class,
+        CatalogSearchCommand::class,
+        CatalogClearCommand::class,
+        IconsUsageCommand::class,
+        IconsSpriteCommand::class,
+        HealthCheckCommand::class,
+    ];
+
+    protected array $gqlQueries = [
+        AwesemoQueries::class,
+    ];
+
+    /** The picker, the field input and the icon browser, on every CP page (not the front end). */
+    protected array $scripts = [
+        __DIR__.'/../resources/js/awesemo-cp.js' => 'js/awesemo-cp.js',
+        __DIR__.'/../resources/js/awesemo-screens.js' => 'js/awesemo-screens.js',
+    ];
+
+    protected array $styles = [
+        __DIR__.'/../resources/css/awesemo-cp.css' => 'css/awesemo-cp.css',
+        __DIR__.'/../resources/css/awesemo-screens.css' => 'css/awesemo-screens.css',
+    ];
+
+    /**
+     * ES modules loaded by URL rather than on every page: the picker's Vue component and the
+     * CKEditor plugin. Front-end CSS for SVG mode lives here too.
+     */
+    protected array $publishables = [
+        __DIR__.'/../resources/modules' => 'modules',
+        __DIR__.'/../resources/css/awesemo.css' => 'css/awesemo.css',
+    ];
+
+    /** @var list<class-string> */
+    private const array SERVICES = [
+        Artifacts::class, Sources::class, Catalog::class, Icons::class, Renderer::class, Svg::class,
+        Delivery::class, Fetcher::class, CustomIcons::class, Usage::class, Health::class, AwesemoVariable::class,
+    ];
+
+    public Artifacts $artifacts { get => app(Artifacts::class); }
+
+    public Sources $sources { get => app(Sources::class); }
+
+    public Catalog $catalog { get => app(Catalog::class); }
+
+    public Icons $icons { get => app(Icons::class); }
+
+    public Renderer $renderer { get => app(Renderer::class); }
+
+    public Svg $svg { get => app(Svg::class); }
+
+    public Delivery $delivery { get => app(Delivery::class); }
+
+    public Fetcher $fetcher { get => app(Fetcher::class); }
+
+    public CustomIcons $customIcons { get => app(CustomIcons::class); }
+
+    public Usage $usage { get => app(Usage::class); }
+
+    public Health $health { get => app(Health::class); }
+
+    #[Override]
+    protected static function createSettings(): Settings
     {
-        return [
-            'components' => [
-                'artifacts' => Artifacts::class,
-                'sources' => Sources::class,
-                'catalog' => Catalog::class,
-                'icons' => Icons::class,
-                'renderer' => Renderer::class,
-                'svg' => Svg::class,
-                'delivery' => Delivery::class,
-                'fetcher' => Fetcher::class,
-                'customIcons' => CustomIcons::class,
-                'usage' => Usage::class,
-                'health' => Health::class,
-            ],
-        ];
+        return new Settings;
     }
 
-    public function init(): void
+    #[Override]
+    public function register(): void
     {
-        parent::init();
+        parent::register();
 
-        $this->registerFieldTypes();
-        $this->registerRoutes();
-        $this->registerPermissions();
-        $this->registerTwig();
-        $this->registerDelivery();
-        $this->registerRichTextIntegrations();
-        $this->registerGraphQl();
-        $this->registerMcp();
+        // One of each per request: the resolver's memo, the catalogue's decoded JSON and the
+        // sprite's subset are all per-request caches that only work if everybody shares them.
+        foreach (self::SERVICES as $service) {
+            $this->app->singleton($service);
+        }
+    }
+
+    public function boot(CapabilityRegistry $capabilities, UiControlTypes $controlTypes, Router $router): void
+    {
+        $this->app->bind(Settings::class, fn () => $this->getSettings());
+
+        $controlTypes->register(IconPickerControl::class);
+
+        $this->bootTemplates();
+        $this->bootDelivery($router);
+        $this->bootGraphQl();
+        $this->bootMcp($capabilities);
+
+        // Editing affordances only: CKEditor inserts plain `<i class="fa-solid fa-user">`
+        // markup, so content written through it survives this plugin being removed.
+        app(CkeditorIntegration::class)->boot();
     }
 
     /**
-     * Whether this Craft has the MCP server Awesemo's tools need (5.12.1 or later).
+     * `awesemo()` and `|awesemoIcons` in Twig; `awesemo.…` / `craft.awesemo.…` as a variable in
+     * Twig and `$awesemo->…` in Blade; `@awesemo(…)` and `<x-awesemo-icon>` in Blade.
      */
-    public static function mcpAvailable(?string $craftVersion = null): bool
+    private function bootTemplates(): void
     {
-        return version_compare($craftVersion ?? Craft::$app->getVersion(), self::MCP_MIN_CRAFT_VERSION, '>=')
-            && class_exists(\craft\services\Mcp::class)
-            && class_exists(\Mcp\Capability\Attribute\McpTool::class);
+        Event::listen(TwigCreated::class, function (TwigCreated $event): void {
+            $event->twig->addExtension(new Extension);
+        });
+
+        Event::listen(TemplateGlobalsResolving::class, function (TemplateGlobalsResolving $event): void {
+            $event->globals['awesemo'] = app(AwesemoVariable::class);
+        });
+
+        CraftVariable::macro('awesemo', fn () => app(AwesemoVariable::class));
+
+        $this->callAfterResolving('blade.compiler', fn () => BladeDirectives::register());
     }
 
-    public function getCpNavItem(): ?array
+    /**
+     * Put the stylesheet on the site's pages, and take everybody else's off them. Site requests
+     * only — the CP gets its own copy through the scripts above.
+     */
+    private function bootDelivery(Router $router): void
+    {
+        $router->pushMiddlewareToGroup('craft.web', DeliverFontAwesome::class);
+    }
+
+    /**
+     * Catalogue queries behind the `awesemoIcons:read` scope. The field values themselves need
+     * no scope: an icon is readable wherever its entry is.
+     */
+    private function bootGraphQl(): void
+    {
+        Event::listen(GqlSchemaComponentsResolving::class, function (GqlSchemaComponentsResolving $event): void {
+            $event->queries[t('Awesemo', category: 'awesemo')] = [
+                AwesemoQueries::SCOPE.':read' => [
+                    'label' => t('Look up and search icons, and read how Font Awesome is delivered (awesemoIcon, awesemoIcons, awesemoDelivery)', category: 'awesemo'),
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Awesemo's tools on Craft's MCP server (`php artisan craft:mcp:serve`, or HTTP), and a line
+     * in the instructions every client gets on connect. Icon fields describe themselves to core's
+     * `elements_*` tools through their own interfaces.
+     */
+    private function bootMcp(CapabilityRegistry $capabilities): void
+    {
+        $capabilities->register(AwesemoTools::class);
+
+        Event::listen(CollectingServerInstructions::class, function (CollectingServerInstructions $event): void {
+            $event->instructions[] = 'Font Awesome icons (Awesemo): find one with awesemo_icons_search, then call awesemo_icon_get. Set an Icon or Icons field to its fieldValue ({name, style, family}; Icons takes a list). In rich text, insert its richText markup, which is what the editor’s icon button inserts.';
+        });
+    }
+
+    /**
+     * Laravel's scheduler (`php artisan schedule:run` from cron): rebuild a stale catalogue once a
+     * week, so patch releases of the version range in settings arrive without anyone asking.
+     */
+    #[Override]
+    protected function schedule(Schedule $schedule): void
+    {
+        $schedule->command(CatalogBuildCommand::class, ['--if-stale'])
+            ->weekly()
+            ->withoutOverlapping(30)
+            ->when(fn () => $this->getSettings()->scheduleCatalogRefresh)
+            ->name('awesemo:catalog:build --if-stale');
+    }
+
+    #[Override]
+    protected function getPermissions(): array
+    {
+        return [
+            new Permission(
+                key: self::PERMISSION_MANAGE,
+                label: t('Manage the catalogue and custom icons', category: 'awesemo'),
+            ),
+        ];
+    }
+
+    #[Override]
+    public function getCpNavItem(): NavItem|array|null
     {
         $item = parent::getCpNavItem();
-        $item['label'] = Craft::t('awesemo', 'Awesemo');
 
-        $item['subnav'] = [
-            'icons' => [
-                'label' => Craft::t('awesemo', 'Icons'),
-                'url' => 'awesemo/icons',
-            ],
+        if (! $item instanceof NavItem) {
+            return $item;
+        }
+
+        $user = currentUser();
+        $subnav = [
+            new NavItem()->label(t('Icons', category: 'awesemo'))->href('awesemo/icons'),
         ];
 
         if ($this->getSettings()->allowCustomIcons) {
-            $item['subnav']['custom'] = [
-                'label' => Craft::t('awesemo', 'Custom icons'),
-                'url' => 'awesemo/custom',
-            ];
+            $subnav[] = new NavItem()->label(t('Custom icons', category: 'awesemo'))->href('awesemo/custom');
         }
 
-        $item['subnav']['usage'] = [
-            'label' => Craft::t('awesemo', 'Usage'),
-            'url' => 'awesemo/usage',
-        ];
+        $subnav[] = new NavItem()->label(t('Usage', category: 'awesemo'))->href('awesemo/usage');
+        $subnav[] = new NavItem()->label(t('Health', category: 'awesemo'))->href('awesemo/health');
 
-        $item['subnav']['health'] = [
-            'label' => Craft::t('awesemo', 'Health'),
-            'url' => 'awesemo/health',
-        ];
-
-        if (Craft::$app->getUser()->getIsAdmin()) {
-            $item['subnav']['settings'] = [
-                'label' => Craft::t('awesemo', 'Settings'),
-                'url' => 'settings/plugins/awesemo',
-            ];
+        if ($user?->isAdmin()) {
+            $subnav[] = new NavItem()->label(t('Settings', category: 'awesemo'))->href('settings/plugins/awesemo');
         }
+
+        $item->label(t('Awesemo', category: 'awesemo'))->subnav($subnav);
 
         return $this->customiseNavItem($item, $this->getSettings());
     }
 
     /**
-     * The sidebar label and icon from settings: pasted SVG (sanitised every time it is drawn),
-     * then an icon name, then Awesemo's own icon. Craft's own Settings → Control Panel Navigation
-     * overrides still win, because Craft applies them afterwards. A bad value never breaks the nav.
-     *
-     * @param array<string, mixed> $item
-     * @return array<string, mixed>
+     * The sidebar label and icon from settings: label, then pasted SVG (sanitised every time it's
+     * drawn), then an icon name. Craft's own Settings → Control Panel Navigation overrides win,
+     * because Craft applies them afterwards. A bad value never takes the nav down.
      */
-    public function customiseNavItem(array $item, Settings $settings): array
+    public function customiseNavItem(NavItem $item, Settings $settings): NavItem
     {
-        $label = trim((string)$settings->navLabel);
+        $label = trim((string) $settings->navLabel);
 
         if ($label !== '') {
-            $item['label'] = $label;
+            $item->label($label);
         }
 
-        $svg = trim((string)$settings->navIconSvg);
-        $icon = trim((string)$settings->navIcon);
+        $svg = trim((string) $settings->navIconSvg);
+        $icon = trim((string) $settings->navIcon);
 
         try {
             if ($svg !== '' && Settings::isSvgMarkup($svg)) {
-                $sanitised = Html::svg($svg, true, true, true);
+                $sanitised = Html::svg($svg, sanitize: true, namespace: true);
 
                 if ($sanitised !== '') {
-                    $item['icon'] = $sanitised;
-
-                    return $item;
+                    return $item->iconSvg($sanitised)->icon(null);
                 }
             }
 
+            if ($icon !== '' && IconSets::parse($icon) !== null) {
+                // A custom set's icon (`set:name`) is drawn server-side.
+                return $item->iconSvg(CpIcons::svg($icon))->icon(null);
+            }
+
             if ($icon !== '' && Settings::cpIconExists($icon)) {
-                $item['icon'] = $icon;
+                return $item->icon($icon)->iconSvg(null);
             }
         } catch (Throwable $e) {
-            Craft::warning('Couldn’t draw the custom nav icon: ' . $e->getMessage(), self::LOG_CATEGORY);
+            Log::warning(self::LOG_PREFIX.'Couldn’t draw the custom nav icon: '.$e->getMessage());
         }
 
         return $item;
     }
 
-    protected function createSettingsModel(): ?Model
+    #[Override]
+    public function settingsUi(UiContext $context = new UiContext): ?Ui
     {
-        return new Settings();
-    }
-
-    protected function settingsHtml(): ?string
-    {
-        $settings = $this->getSettings();
-
-        return Craft::$app->getView()->renderTemplate('awesemo/settings', [
-            'plugin' => $this,
-            'settings' => $settings,
-            'source' => $this->sources->forSettings($settings),
-            'info' => $this->catalog->info(),
-            'versions' => $this->sources->availableVersions(),
-        ]);
-    }
-
-    private function registerFieldTypes(): void
-    {
-        Event::on(Fields::class, Fields::EVENT_REGISTER_FIELD_TYPES, function(RegisterComponentTypesEvent $event) {
-            $event->types[] = IconField::class;
-            $event->types[] = IconsField::class;
-        });
-    }
-
-    private function registerRoutes(): void
-    {
-        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function(RegisterUrlRulesEvent $event) {
-            $event->rules += [
-                'awesemo' => 'awesemo/icons/index',
-                'awesemo/icons' => 'awesemo/icons/index',
-                'awesemo/custom' => 'awesemo/custom-icons/index',
-                'awesemo/custom/new' => 'awesemo/custom-icons/edit',
-                'awesemo/custom/<iconId:\d+>' => 'awesemo/custom-icons/edit',
-                'awesemo/usage' => 'awesemo/usage/index',
-                'awesemo/health' => 'awesemo/health/index',
-            ];
-        });
-
-        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
-            if (!$this->getSettings()->spriteRoute) {
-                return;
-            }
-
-            // A fixed path, because a `<use href>` has to be stable across deploys — the query
-            // string is what changes when the sprite does.
-            $event->rules += [
-                'awesemo/sprite.svg' => 'awesemo/sprite/index',
-            ];
-        });
-    }
-
-    private function registerPermissions(): void
-    {
-        Event::on(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function(RegisterUserPermissionsEvent $event) {
-            $event->permissions[] = [
-                'heading' => Craft::t('awesemo', 'Awesemo'),
-                'permissions' => [
-                    self::PERMISSION_MANAGE => [
-                        'label' => Craft::t('awesemo', 'Manage the catalogue and custom icons'),
-                    ],
-                ],
-            ];
-        });
-    }
-
-    private function registerTwig(): void
-    {
-        Event::on(CraftVariable::class, CraftVariable::EVENT_INIT, function(Event $event) {
-            $event->sender->set('awesemo', AwesemoVariable::class);
-        });
-
-        Craft::$app->getView()->registerTwigExtension(new Extension());
-    }
-
-    /**
-     * Put the stylesheet on the page, and take everybody else's off it.
-     *
-     * Registration hangs off the page-template render rather than off `init()`, because at plugin
-     * init time there is no view worth registering against yet, and a CP request would get the
-     * site's stylesheet for no reason.
-     */
-    private function registerDelivery(): void
-    {
-        $request = Craft::$app->getRequest();
-
-        if ($request->getIsConsoleRequest() || $request->getIsCpRequest()) {
-            return;
-        }
-
-        Event::on(View::class, View::EVENT_BEFORE_RENDER_PAGE_TEMPLATE, function() {
-            if ($this->delivery->getShouldAutoRegister()) {
-                $this->delivery->register();
-            }
-        });
-
-        if (!$this->getSettings()->dedupe) {
-            return;
-        }
-
-        // After `prepare()`, which is the point at which `content` holds the finished page
-        // whatever format the response started life as.
-        Event::on(Response::class, Response::EVENT_AFTER_PREPARE, function() {
-            $response = Craft::$app->getResponse();
-
-            if (!is_string($response->content) || $response->content === '') {
-                return;
-            }
-
-            if (!str_contains(strtolower((string)$response->getHeaders()->get('content-type', 'text/html')), 'html')) {
-                return;
-            }
-
-            if (!$this->sources->getSource()->getIsDelivering()) {
-                return;
-            }
-
-            $response->content = $this->delivery->dedupe($response->content);
-        });
-    }
-
-    /**
-     * Editing affordances only.
-     *
-     * What the editors insert is plain `<i class="fa-solid fa-user">` markup — the same thing a
-     * developer would type — so content written through them survives this plugin being removed,
-     * moves between CKEditor and Redactor untouched, and needs nothing at render time.
-     */
-    private function registerRichTextIntegrations(): void
-    {
-        // Purification runs on save, which can be a console request — a resave, a migration, an
-        // Element API write — so this one is not CP-only.
-        (new richtext\PurifierSupport())->register();
-
-        if (!Craft::$app->getRequest()->getIsCpRequest()) {
-            return;
-        }
-
-        (new richtext\CkeditorIntegration())->register();
-        (new richtext\RedactorIntegration())->register();
-    }
-
-    /**
-     * Catalogue queries behind the `awesemoIcons:read` scope, and the field types' own types.
-     * The field values themselves need no scope: an icon is readable wherever its entry is.
-     */
-    private function registerGraphQl(): void
-    {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_TYPES, function(RegisterGqlTypesEvent $event) {
-            $event->types[] = IconType::class;
-            $event->types[] = IconInputType::class;
-            $event->types[] = DeliveryType::class;
-        });
-
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
-            $event->queries = array_merge($event->queries, AwesemoQueries::getQueries());
-        });
-
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_SCHEMA_COMPONENTS, function(RegisterGqlSchemaComponentsEvent $event) {
-            $event->queries[Craft::t('awesemo', 'Awesemo')] = [
-                AwesemoQueries::SCOPE . ':read' => [
-                    'label' => Craft::t('awesemo', 'Look up and search icons, and read how Font Awesome is delivered (awesemoIcon, awesemoIcons, awesemoDelivery)'),
-                ],
-            ];
-        });
-    }
-
-    /**
-     * MCP, on Craft 5.12.1 and later. Nothing here touches an MCP class on older Craft, where
-     * the server does not exist.
-     *
-     * Three parts: Awesemo's own tools; Icon fields serialised for core's `elements_*` tools as
-     * objects instead of the JSON string they are stored as (their input side comes from the
-     * GraphQL mutation type, which core reads on its own); and a line in the instructions every
-     * client gets on connect, so an agent writing rich text inserts the same markup an author's
-     * picker would.
-     */
-    private function registerMcp(): void
-    {
-        if (!self::mcpAvailable()) {
-            return;
-        }
-
-        Event::on(
-            \craft\services\Mcp::class,
-            \craft\services\Mcp::EVENT_REGISTER_CAPABILITY_TYPES,
-            static function(RegisterComponentTypesEvent $event) {
-                $event->types[] = mcp\AwesemoTools::class;
-            },
-        );
-
-        Event::on(
-            \craft\mcp\serializers\ElementSerializer::class,
-            \craft\mcp\serializers\ElementSerializer::EVENT_SERIALIZING,
-            static function(\craft\mcp\events\ElementSerializing $event) {
-                $event->serializedData = self::serializeIconFields($event->element, $event->serializedData);
-            },
-        );
-
-        Event::on(
-            \craft\mcp\AdminInstructions::class,
-            \craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS,
-            static function(\craft\mcp\events\CollectingServerInstructions $event) {
-                $event->instructions[] = 'Font Awesome icons (Awesemo): find one with awesemo_icons_search, then call awesemo_icon_get. Set an Icon or Icons field to its fieldValue ({name, style, family}; Icons takes a list). In rich text, insert its richText markup, which is what the editor’s icon button inserts.';
-            },
-        );
-    }
-
-    /**
-     * Icon and Icons field values as objects — `{name, style, family, key, label, classes}` — in
-     * place of the storage JSON string.
-     *
-     * @param array<string, mixed> $data
-     * @return array<string, mixed>
-     */
-    public static function serializeIconFields(\craft\base\ElementInterface $element, array $data): array
-    {
-        foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
-            if (!$field instanceof IconField || !array_key_exists($field->handle, $data)) {
-                continue;
-            }
-
-            try {
-                $value = $element->getFieldValue($field->handle);
-
-                $data[$field->handle] = match (true) {
-                    $field instanceof IconsField => array_values(array_map(
-                        static fn(Icon $icon) => $icon->jsonSerialize(),
-                        is_array($value) ? $value : [],
-                    )),
-                    $value instanceof Icon => $value->jsonSerialize(),
-                    default => null,
-                };
-            } catch (Throwable $e) {
-                Craft::warning("Couldn’t serialise {$field->handle} for MCP: " . $e->getMessage(), self::LOG_CATEGORY);
-            }
-        }
-
-        return $data;
+        return SettingsForm::make($this->getSettings(), app(Sources::class), app(Catalog::class), $context);
     }
 }

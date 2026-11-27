@@ -1,0 +1,293 @@
+/*
+ * Awesemo — the control panel screens. Everything is scoped under .awesemo-screen, and every
+ * Craft 5 colour variable has a fallback, because most of them are missing in the Craft 6 CP.
+ */
+
+.awesemo-screen {
+    --awesemo-hairline: var(--hairline-color, rgb(51 64 77 / 0.12));
+    --awesemo-surface: var(--white, #fff);
+    --awesemo-muted: var(--gray-500, #6b7889);
+    --awesemo-radius: var(--large-border-radius, 6px);
+    --awesemo-error: var(--error-color, #cf1124);
+    --awesemo-warning: var(--warning-color, #e1701a);
+    --awesemo-ok: var(--success-color, #27ab83);
+    --awesemo-note: var(--gray-400, #8f9ba8);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.awesemo-screen h2 {
+    margin: 0 0 0.25rem;
+}
+
+.awesemo-pane,
+.awesemo-issue {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--awesemo-hairline);
+    border-radius: var(--awesemo-radius);
+    background: var(--awesemo-surface);
+}
+
+.awesemo-pane p:last-child,
+.awesemo-issue p:last-child {
+    margin-bottom: 0;
+}
+
+.awesemo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.awesemo-actions form {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0;
+}
+
+.awesemo-inline-option {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    color: var(--awesemo-muted);
+    font-size: 0.9em;
+}
+
+/* Summary figures */
+
+.awesemo-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.5rem;
+}
+
+.awesemo-summary__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--awesemo-hairline);
+    border-radius: var(--awesemo-radius);
+    background: var(--awesemo-surface);
+}
+
+.awesemo-summary__value {
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.awesemo-summary__label {
+    color: var(--awesemo-muted);
+    font-size: 0.85em;
+}
+
+/* The Icons browser */
+
+.awesemo-browser {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 1rem;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .awesemo-browser {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.awesemo-browser__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.awesemo-browser__controls input[type="search"] {
+    flex: 1 1 14rem;
+    width: auto;
+}
+
+.awesemo-browser__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+    gap: 0.25rem;
+    align-content: start;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--awesemo-hairline);
+    border-radius: var(--awesemo-radius);
+    background: var(--awesemo-surface);
+}
+
+.awesemo-browser__footer {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+}
+
+.awesemo-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 5rem;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--awesemo-radius);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.awesemo-tile:hover,
+.awesemo-tile:focus-visible {
+    border-color: var(--awesemo-hairline);
+    background: var(--gray-050, rgb(51 64 77 / 0.04));
+}
+
+.awesemo-tile__glyph {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.awesemo-tile__glyph--svg svg,
+.awesemo-detail__preview svg,
+.awesemo-preview svg,
+.awesemo-table__glyph svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+}
+
+.awesemo-tile__name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--awesemo-muted);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.awesemo-detail {
+    position: sticky;
+    top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--awesemo-hairline);
+    border-radius: var(--awesemo-radius);
+    background: var(--awesemo-surface);
+}
+
+.awesemo-detail__preview,
+.awesemo-preview {
+    margin-bottom: 0.75rem;
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.awesemo-detail__snippets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.awesemo-detail__snippet {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.awesemo-detail__snippet code {
+    overflow: hidden;
+    font-size: 0.8em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.awesemo-detail__label {
+    color: var(--awesemo-muted);
+    font-size: 0.85em;
+}
+
+/* Tables */
+
+.awesemo-table__glyph {
+    width: 3rem;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.awesemo-error {
+    color: var(--awesemo-error);
+}
+
+/* Health */
+
+.awesemo-issue {
+    border-left-width: 4px;
+}
+
+.awesemo-issue--error {
+    border-left-color: var(--awesemo-error);
+}
+
+.awesemo-issue--warning {
+    border-left-color: var(--awesemo-warning);
+}
+
+.awesemo-issue--ok {
+    border-left-color: var(--awesemo-ok);
+}
+
+.awesemo-issue--note {
+    border-left-color: var(--awesemo-note);
+}
+
+.awesemo-issue__items {
+    font-family: var(--code-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+    color: var(--awesemo-muted);
+    font-size: 0.85em;
+    word-break: break-word;
+}
+
+/* The custom icon form */
+
+.awesemo-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 44rem;
+}
+
+.awesemo-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.awesemo-field > label,
+.awesemo-field__label {
+    font-weight: 600;
+}
+
+.awesemo-field__instructions {
+    margin: 0;
+    color: var(--awesemo-muted);
+    font-size: 0.9em;
+}
+
+.awesemo-field .errors {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--awesemo-error);
+}

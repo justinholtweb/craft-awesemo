@@ -1,0 +1,98 @@
+{% include 'awesemo/_partials/css' %}
+
+<div class="awesemo-screen">
+    <div class="awesemo-summary">
+        <div class="awesemo-summary__item">
+            <span class="awesemo-summary__value">{{ info.version ?: source.version }}</span>
+            <span class="awesemo-summary__label">{{ 'Version'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="awesemo-summary__value">{{ info.icons }}</span>
+            <span class="awesemo-summary__label">{{ 'Icons'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="awesemo-summary__value">{{ info.shims }}</span>
+            <span class="awesemo-summary__label">{{ 'Legacy names'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="awesemo-summary__value">{{ info.hasPaths ? 'Yes'|t('awesemo') : 'No'|t('awesemo') }}</span>
+            <span class="awesemo-summary__label">{{ 'SVG path data'|t('awesemo') }}</span>
+        </div>
+        <div class="awesemo-summary__item">
+            <span class="awesemo-summary__value">{{ info.builtAt ? info.builtAt|date('Y-m-d H:i') : '—' }}</span>
+            <span class="awesemo-summary__label">{{ 'Built'|t('awesemo') }}</span>
+        </div>
+    </div>
+
+    {% if canManage %}
+        <div class="awesemo-actions">
+            <form method="post" action="{{ cpUrl('awesemo/icons/build') }}" accept-charset="UTF-8">
+                {{ csrf_field() }}
+                <input type="hidden" name="force" value="1">
+                <button type="submit" class="btn submit">{{ info.built ? 'Rebuild catalogue'|t('awesemo') : 'Build catalogue'|t('awesemo') }}</button>
+                <label class="awesemo-inline-option">
+                    <input type="checkbox" name="now" value="1">
+                    {{ 'Build now, not in the background'|t('awesemo') }}
+                </label>
+            </form>
+
+            {% if info.built %}
+                <form method="post" action="{{ cpUrl('awesemo/icons/clear') }}" accept-charset="UTF-8" data-awesemo-confirm="{{ 'Throw the catalogue away? Pickers build a new one the next time they open.'|t('awesemo') }}">
+                    {{ csrf_field() }}
+                    <button type="submit" class="btn">{{ 'Clear'|t('awesemo') }}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if not info.built %}
+        <div class="awesemo-pane">
+            <p>{{ 'Nothing has been catalogued yet. Building reads the icon list for {label} — one download, a few seconds — and after that every picker in the control panel can search it.'|t('awesemo', { label: source.label }) }}</p>
+        </div>
+    {% endif %}
+
+    <div class="awesemo-browser"
+         data-awesemo-browser
+         data-list-url="{{ cpUrl('awesemo/icons/list') }}"
+         data-i18n="{{ {
+             loading: 'Loading…'|t('awesemo'),
+             failed: 'Could not load the icon list.'|t('awesemo'),
+             empty: 'Nothing matched.'|t('awesemo'),
+             unbuilt: 'No catalogue yet. Build one to search every icon in this version.'|t('awesemo'),
+             count: '{shown} of {total}'|t('awesemo'),
+             copy: 'Copy'|t('awesemo'),
+             copied: 'Copied.'|t('awesemo'),
+             custom: 'A custom icon uploaded to this site.'|t('awesemo'),
+         }|json_encode }}">
+        <div>
+            <div class="awesemo-browser__controls">
+                <input type="search" class="text fullwidth" data-awesemo-search placeholder="{{ 'Search {count} icons'|t('awesemo', { count: info.icons }) }}" aria-label="{{ 'Search icons'|t('awesemo') }}">
+
+                <select data-awesemo-style aria-label="{{ 'Style'|t('awesemo') }}">
+                    <option value="">{{ 'All styles'|t('awesemo') }}</option>
+                    {% for style in styles %}
+                        <option value="{{ style }}">{{ style }}</option>
+                    {% endfor %}
+                </select>
+
+                {% if categories|length %}
+                    <select data-awesemo-category aria-label="{{ 'Category'|t('awesemo') }}">
+                        <option value="">{{ 'All categories'|t('awesemo') }}</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}">{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+            </div>
+
+            <div class="awesemo-browser__grid" data-awesemo-grid role="list"></div>
+
+            <div class="awesemo-browser__footer">
+                <span class="light" data-awesemo-status aria-live="polite"></span>
+                <button type="button" class="btn" data-awesemo-more hidden>{{ 'Load more'|t('awesemo') }}</button>
+            </div>
+        </div>
+
+        <aside class="awesemo-detail" data-awesemo-detail hidden></aside>
+    </div>
+</div>

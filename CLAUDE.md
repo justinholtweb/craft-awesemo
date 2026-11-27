@@ -1,8 +1,12 @@
-# Awesemo — Craft CMS 5 Plugin
+# Awesemo 6 — Craft CMS 6 Plugin (branch `6.0.0`)
+
+This worktree is the **native Craft 6 port** (no Yii adapter). Craft 5 lives on `main` / `5.x` in
+`~/Sites/craft-awesemo`. Tool names, GraphQL shapes, stored field JSON and tables are identical
+across the two lines; keep them that way.
 
 ## Project Overview
 
-Awesemo is Font Awesome management for Craft CMS 5: one place chooses the version, every author
+Awesemo is Font Awesome management for Craft CMS: one place chooses the version, every author
 gets a picker, and templates get one call that renders an icon as a web font, an inline SVG or a
 sprite reference. Distributed as `justinholtweb/craft-awesemo`. **Free — no editions, no
 licensing code.**
@@ -17,18 +21,23 @@ created under the older spelling.
 
 ## Tech Stack
 
-- **PHP 8.2+**, **Craft CMS 5.3+**, Yii2, Twig
-- No build step anywhere: the CP scripts are plain files, and the CKEditor plugin is an ES module
-  written against the `ckeditor5` import map.
-- No runtime dependencies beyond Craft's own. `symfony/yaml` (categories) and
-  `enshrined/svg-sanitize` (uploads) are both direct `craftcms/cms` requirements — verified, not
-  assumed, and both guarded with `class_exists`.
+- **PHP 8.5**, **Craft CMS 6.0.0-beta.1+** on Laravel 13. No `craftcms/yii2-adapter`, no `yiisoft/*`
+  — `~/Sites/plugin-testing-craft6/bin/port-check craft-awesemo` enforces it.
+- Twig **and** Blade: `awesemo()` / `|awesemoIcons` in Twig, `@awesemo` / `<x-awesemo-icon>` in
+  Blade, `awesemo.…` as a template global in both. Markup is `HtmlString` (safe in both).
+- No build step anywhere. The field control is an unbundled ES module Vue component
+  (`resources/modules/picker-control.js`) importing `vue` and `@craftcms/cp` from the CP's import
+  map (`Cp::sharedModules()`); `resources/js/awesemo-cp.js` registers it with
+  `window.Cp.booting(app => app.$components.register('awesemo:picker', …))`.
+- Laravel services: `Http` client (Fetcher), `Cache::lock()` (catalogue build), queued jobs
+  (`Jobs\BuildCatalog`, `Jobs\ScanUsage`), the scheduler (weekly `awesemo:catalog:build
+  --if-stale`), `craft.web` middleware (`DeliverFontAwesome`), `Events\CatalogBuilt`.
 
 ## Architecture
 
 ### Namespace & package
 
-- Namespace: `justinholtweb\awesemo`
+- Namespace: `JustinHoltWeb\Awesemo` (Craft 5: `justinholtweb\awesemo`; the upgrade migration renames the field classes)
 - Package: `justinholtweb/craft-awesemo`
 - Handle: `awesemo`
 
@@ -127,6 +136,21 @@ time, which is what stops "switch to SVG mode" from orphaning everything already
 
 ## Traps found while building this
 
+Craft 6 port:
+
+- **Fields must not implement `InputSchemaFieldInterface`.** Core passes such a field the raw value
+  through `normalizeValue()`, so `fa fa-thumbs-o-up` would be stored unresolved. Without it, core
+  infers the schema from `AwesemoIconInput` and runs its normaliser, as on 5.2.
+- **A Blade component that returns a string is compiled as a template**, so `{{ … }}` in an
+  attribute value would run. `<x-awesemo-icon>` renders through a one-line view file instead.
+- **`Html::tag()` puts `class` last** in Craft 6; the renderer puts it first so output matches 5.x
+  byte for byte.
+- **Inertia client-side visits don't re-render `<head>`**, so CP screens link the Font Awesome
+  stylesheet in their own content and the control adds `cssUrls` itself.
+- **Probing CP routes with `X-Inertia` and no version header answers 409.** Use plain requests.
+
+Craft 5:
+
 - **Redactor rewrites `<i>` to `<em>`** on the way out (`replaceTags`), and the rename takes
   `data-awesemo` and `aria-hidden` with it, because HTML Purifier then sees unknown attributes on
   an element nothing declared them for. The Redactor plugin inserts a `<span>` instead; Font
@@ -162,24 +186,13 @@ See also `[[craft-plugin-gotchas]]` in the shared memory for family-wide traps.
 
 ## The icon
 
-`src/icon.svg` is A.W.E.S.O.M.-O 4000 — a robot made of cardboard boxes, carrying the three things
-that identify him: a fake speaker, the name written across the chest, and a blinking red light.
-Accent `#4C7DDA`, mark in `#FEFEFE`, on the family's rounded tile (`rx="22.44"`).
+`resources/icon.svg` (new in 6.0): three white rounded tiles and a four-point sparkle in a 2×2
+grid — a catalogue of icons — in `#FEFEFE` on the family's rounded tile (`rx="22.44"`), accent
+`#4C7DDA`. `resources/icon-mask.svg` is the same arrangement as one flat silhouette in a 64-unit
+box, scaled into 2–62 because the nav has already applied a margin once.
 
-Eyes, mouth, speaker, lettering and the tape strip are the **tile showing through** — punched with
-`fill-rule="evenodd"` rather than drawn in a second colour, so the whole mark is one white mass
-plus one red dot. The mouth slats are a *third* crossing, which is why they fill rather than
-punch. The antenna and arms are a separate nonzero path, because the ball and the stem overlap on
-purpose and even-odd would turn the overlap into a hole.
-
-`src/icon-mask.svg` is deliberately **less** detailed: Craft paints it as a flat silhouette at
-~16px, where the slats, the cone, the lettering and the light are sub-pixel and only close the
-face up. It also scales the mark into 2–98 of the viewBox, because the nav has already applied a
-margin once.
-
-Three copies exist and all three have to move together: `src/icon.svg`,
-`promos/assets/icon.svg`, and `justinholt/web/images/plugins/awesemo.svg` (followed by
-`ddev craft index-assets/all`, or the page import relates nothing).
+The 5.x line, `promos/` and the marketing site still carry the old icon; they have not been
+switched to this one.
 
 ## Plugin Store promos
 
@@ -219,31 +232,26 @@ bold instead of linking to it.
 
 ## Testing
 
-No local PHP on this Mac. Everything runs inside the plugin-testing container:
+Pest on a real Craft 6 install over in-memory SQLite (`PluginTestCase`), inside the Craft 6
+harness container:
 
 ```sh
-docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/checks.php   # 118 checks
-docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/graphql.php  # 31 checks
-docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/mcp.php      # 19 checks, real `craft mcp/serve` over stdio
-docker exec ddev-plugin-testing-web bash -c 'find /var/www/craft-awesemo/src -name "*.php" -print0 | xargs -0 -n1 php -l'
-node --check src/web/assets/**/dist/*.js   # the JS has no build step and no test runner
+E="docker exec -w /var/www/ports/craft-awesemo ddev-plugin-testing-craft6-web"
+$E vendor/bin/pest                                   # 176 passed, 1 skipped (CKEditor not in this vendor)
+$E vendor/bin/pint --test
+$E vendor/bin/phpstan analyse --memory-limit=1G
+~/Sites/plugin-testing-craft6/bin/port-check craft-awesemo
+node --check resources/js/*.js resources/modules/*.js
 ```
 
-The checks are idempotent and self-cleaning: every custom icon is deleted on the way out and the
-plugin settings are restored. They need the internet — the catalogue is built from the real CDN,
-because a fixture would not have caught the shim or category files being somewhere else.
-
-Front-end demo page: `/awesemo-test` in the harness (`tests/manual/awesemo-test.twig`), which
-renders all three modes and deliberately includes a second copy of Font Awesome so the duplicate
-stripper can be seen working.
-
-`ddev exec php craft clear-caches/cp-resources` after editing anything under `web/assets/*/dist`,
-or Craft keeps serving the published copy.
+The catalogue tests use the real CDN, as on 5.x. Live: the plugin is installed in the harness app
+(path repo); `php artisan craft:mcp:serve --user=admin` for MCP, `vendor:publish --tag=awesemo
+--force` after editing anything under `resources/js|css|modules`.
 
 ## Coding conventions
 
-- `Craft::t('awesemo', '…')` for user-facing strings; `src/translations/en/awesemo.php` lists them
+- `t('…', category: 'awesemo')` for user-facing strings; `lang/en/awesemo.php` lists them
 - Business logic in services; controllers stay thin
-- Never nest a `<form>` in a CP template — post secondary actions with `Craft.sendActionRequest`
+- No jQuery, no `Craft.*` helpers in CP JS; POST with `X-XSRF-TOKEN` from the `XSRF-TOKEN` cookie
 - Never mark plugin settings `required`
 - An unknown icon costs an icon, never the page

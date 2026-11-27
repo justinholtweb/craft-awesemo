@@ -1,0 +1,5 @@
+{# The site's own Font Awesome, so the screen draws icons with the version the site is on. Linked
+   here as well as in <head>: a client-side visit swaps this content without re-rendering <head>. #}
+{% for url in cssUrls ?? [] %}
+    <link rel="stylesheet" href="{{ url }}" crossorigin="anonymous">
+{% endfor %}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Awesemo">
+    <!-- Single-colour silhouette for the nav, which Craft tints itself: one fill, no strokes.
+         Scaled into 2–62 of the box, because the nav has already applied a margin once. -->
+    <rect x="2" y="2" width="26" height="26" rx="6"/>
+    <rect x="2" y="36" width="26" height="26" rx="6"/>
+    <rect x="36" y="36" width="26" height="26" rx="6"/>
+    <path d="M49 2C50.3 11 53.5 13.7 62 15C53.5 16.3 50.3 19 49 28C47.7 19 44.5 16.3 36 15C44.5 13.7 47.7 11 49 2Z"/>
+</svg>

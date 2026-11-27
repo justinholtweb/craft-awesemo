@@ -1,0 +1,32 @@
+{% include 'awesemo/_partials/css' %}
+
+<div class="awesemo-screen">
+    <p class="light">
+        {{ '{source} · catalogue {state}'|t('awesemo', {
+            source: source.label,
+            state: info.built ? 'built, {count} icons'|t('awesemo', { count: info.icons }) : 'not built'|t('awesemo'),
+        }) }}
+    </p>
+
+    {% for issue in issues %}
+        <div class="awesemo-issue awesemo-issue--{{ issue.level }}">
+            <h2>{{ issue.title }}</h2>
+
+            {% if issue.detail %}
+                <p>{{ issue.detail }}</p>
+            {% endif %}
+
+            {% if issue.items %}
+                <p class="awesemo-issue__items">{{ issue.items|join(', ') }}</p>
+            {% endif %}
+
+            {% if issue.fix %}
+                <p class="light">→ {{ issue.fix }}</p>
+            {% endif %}
+
+            {% if issue.actionUrl %}
+                <a class="btn small" href="{{ issue.actionUrl }}">{{ issue.actionLabel }}</a>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

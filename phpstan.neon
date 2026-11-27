@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - src
+        - database
+        - routes
+    # CKEditor is optional and not a dev dependency: stand-ins for the classes the integration uses.
+    scanFiles:
+        - tests/_stubs/ckeditor.php

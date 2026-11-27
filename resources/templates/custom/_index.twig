@@ -1,0 +1,37 @@
+{% include 'awesemo/_partials/css' %}
+
+<div class="awesemo-screen">
+    <div class="awesemo-actions">
+        <a class="btn submit" href="{{ cpUrl('awesemo/custom/new') }}">{{ 'New icon'|t('awesemo') }}</a>
+    </div>
+
+    {% if rows is empty %}
+        <div class="awesemo-pane">
+            <p>{{ 'Nothing uploaded yet. A custom icon is used exactly like a Font Awesome one — `awesemo(\'custom:acme-logo\')` in a template, or picked from any icon field.'|t('awesemo') }}</p>
+        </div>
+    {% else %}
+        <table class="data fullwidth awesemo-table">
+            <thead>
+                <tr>
+                    <th>{{ 'Icon'|t('awesemo') }}</th>
+                    <th>{{ 'Name'|t('awesemo') }}</th>
+                    <th>{{ 'Label'|t('awesemo') }}</th>
+                    <th>{{ 'Keywords'|t('awesemo') }}</th>
+                    <th><span class="visually-hidden">{{ 'Actions'|t('awesemo') }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    {% set icon = row.icon %}
+                    <tr>
+                        <td class="awesemo-table__glyph">{{ row.html|raw }}</td>
+                        <td><code>custom:{{ icon.name }}</code></td>
+                        <td><a href="{{ cpUrl('awesemo/custom/' ~ icon.id) }}">{{ icon.getLabel() }}</a></td>
+                        <td class="light">{{ icon.keywords|join(', ') }}</td>
+                        <td class="thin"><a class="btn small" href="{{ cpUrl('awesemo/custom/' ~ icon.id) }}">{{ 'Edit'|t('awesemo') }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>

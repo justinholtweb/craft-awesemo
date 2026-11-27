@@ -1,0 +1,105 @@
+{% include 'awesemo/_partials/css' %}
+
+<div class="awesemo-screen">
+    {% if canManage %}
+        <div class="awesemo-actions">
+            <form method="post" action="{{ cpUrl('awesemo/usage/scan') }}" accept-charset="UTF-8">
+                {{ csrf_field() }}
+                <button type="submit" class="btn">{{ 'Scan the site'|t('awesemo') }}</button>
+                <label class="awesemo-inline-option">
+                    <input type="checkbox" name="now" value="1">
+                    {{ 'Scan now, not in the background'|t('awesemo') }}
+                </label>
+            </form>
+
+            <form method="post" action="{{ cpUrl('awesemo/usage/sprite') }}" accept-charset="UTF-8">
+                {{ csrf_field() }}
+                <button type="submit" class="btn submit">{{ 'Build the sprite'|t('awesemo') }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    {% if usage is null %}
+        <div class="awesemo-pane">
+            <p>{{ 'A scan reads every template on disk and every element’s content, and lists each icon it finds — including the names that no longer resolve to anything.'|t('awesemo') }}</p>
+        </div>
+    {% else %}
+        <div class="awesemo-summary">
+            <div class="awesemo-summary__item">
+                <span class="awesemo-summary__value">{{ usage.icons|length }}</span>
+                <span class="awesemo-summary__label">{{ 'Distinct icons'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="awesemo-summary__value">{{ usage.unknown|length }}</span>
+                <span class="awesemo-summary__label">{{ 'Unresolved names'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="awesemo-summary__value">{{ usage.templates }}</span>
+                <span class="awesemo-summary__label">{{ 'Templates read'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="awesemo-summary__value">{{ usage.elements }}</span>
+                <span class="awesemo-summary__label">{{ 'Content rows read'|t('awesemo') }}</span>
+            </div>
+            <div class="awesemo-summary__item">
+                <span class="awesemo-summary__value">{{ usage.scannedAt|date('Y-m-d H:i') }}</span>
+                <span class="awesemo-summary__label">{{ 'Scanned'|t('awesemo') }}</span>
+            </div>
+        </div>
+
+        <div class="awesemo-pane">
+            <h2>{{ 'Sprite'|t('awesemo') }}</h2>
+            <p class="light">
+                {% if sprite.built %}
+                    {{ '{size} KB · built {date}'|t('awesemo', { size: (sprite.bytes / 1024)|number_format(1), date: sprite.builtAt|date('Y-m-d H:i') }) }}
+                    — <a href="{{ sprite.url }}" target="_blank" rel="noreferrer">{{ 'view'|t('awesemo') }}</a>
+                {% else %}
+                    {{ 'Not built.'|t('awesemo') }}
+                {% endif %}
+                {% if mode == 'sprite' and not sprite.built %}
+                    <strong>{{ 'Sprite mode is on, so this needs building before icons will render.'|t('awesemo') }}</strong>
+                {% endif %}
+            </p>
+        </div>
+
+        <table class="data fullwidth awesemo-table">
+            <thead>
+                <tr>
+                    <th>{{ 'Icon'|t('awesemo') }}</th>
+                    <th>{{ 'Name'|t('awesemo') }}</th>
+                    <th>{{ 'Uses'|t('awesemo') }}</th>
+                    <th>{{ 'Where'|t('awesemo') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td class="awesemo-table__glyph">
+                            {% if row.known %}{{ row.html|raw }}{% else %}<span class="awesemo-error" aria-label="{{ 'Unresolved'|t('awesemo') }}">✕</span>{% endif %}
+                        </td>
+                        <td>
+                            <code>{{ row.key }}</code>
+                            {% if not row.known %}
+                                <span class="awesemo-error">{{ 'written as “{written}”'|t('awesemo', { written: row.written }) }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.count }}</td>
+                        <td>
+                            {% for place in row.places %}
+                                {% if place.url ?? null %}
+                                    <a href="{{ place.url }}">{{ place.label }}</a>
+                                {% else %}
+                                    <span class="light">{{ place.label ?? '' }}</span>
+                                {% endif %}
+                                {%- if not loop.last %}, {% endif %}
+                            {% endfor %}
+                            {% if row.more %}
+                                <span class="light">{{ '+{count} more'|t('awesemo', { count: row.more }) }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+</div>

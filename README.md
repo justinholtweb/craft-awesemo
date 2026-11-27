@@ -171,15 +171,19 @@ and rendered inline, so they inherit `color` and `font-size` like every other ic
 ## The console
 
 ```sh
-php craft awesemo/catalog/build          # download the icon list for the configured source
-php craft awesemo/catalog/info           # what is installed, and where it came from
-php craft awesemo/catalog/search coffee  # look a name up the way a template would
-php craft awesemo/icons/usage            # every icon this site references, and the dead ones
-php craft awesemo/icons/sprite           # build the subset sprite from that scan
-php craft awesemo/health/check           # exits non-zero on an error; --strict for warnings too
+php artisan awesemo:catalog:build          # download the icon list; --force, --if-stale
+php artisan awesemo:catalog:info           # what is installed, and where it came from
+php artisan awesemo:catalog:search coffee  # look a name up the way a template would
+php artisan awesemo:icons:usage            # every icon this site references, and the dead ones
+php artisan awesemo:icons:sprite           # build the subset sprite from that scan
+php artisan awesemo:health:check           # exits non-zero on an error; --strict for warnings too
 ```
 
-`awesemo/health/check` in a deploy pipeline is the point: a build that would have shipped a page
+The Craft 5 names (`php craft awesemo/catalog/build` …) still work as aliases. Laravel's scheduler
+rebuilds a stale catalogue weekly (`schedule:run` in cron); the CP's **Rebuild catalogue** and
+**Scan the site** run as queued jobs.
+
+`awesemo:health:check` in a deploy pipeline is the point: a build that would have shipped a page
 of blank squares fails where somebody is looking.
 
 ---
@@ -212,16 +216,25 @@ rebuilds its own from the path data, one icon at a time.
 
 ## Requirements
 
-Craft CMS 5.3+, PHP 8.2+ (the MCP tools need Craft 5.12.1+). No runtime dependencies. CKEditor and Redactor integrations activate
-only when those plugins are installed.
+| Awesemo | Craft | PHP | Status |
+| --- | --- | --- | --- |
+| 6.0 | 6.0+ | 8.5+ | **Beta**, like Craft 6 |
+| 5.2 | 5.3+ (MCP tools 5.12.1+) | 8.2+ | Stable |
+
+No runtime dependencies. The CKEditor integration switches on when CKEditor is installed. There is
+no Redactor on Craft 6, so Awesemo 6 has no Redactor integration; markup Redactor wrote still
+renders and upgrades.
 
 ## Installation
 
 ```sh
-composer require justinholtweb/craft-awesemo
-php craft plugin/install awesemo
-php craft awesemo/catalog/build
+composer require justinholtweb/craft-awesemo:^6.0@beta
+php artisan craft:plugin/install awesemo
+php artisan awesemo:catalog:build
 ```
+
+Upgrading a Craft 5 site: update to Awesemo 5.2 on Craft 5 first, then move to Craft 6 and Awesemo
+6. The migration renames the field classes; stored values, tables and settings carry over.
 
 ## Licence
 

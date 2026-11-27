@@ -1,0 +1,69 @@
+{% include 'awesemo/_partials/css' %}
+
+{% macro errorList(errors, key) %}
+    {% if errors[key] ?? false %}
+        <ul class="errors">
+            {% for error in errors[key] %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+{% endmacro %}
+{% from _self import errorList %}
+
+<div class="awesemo-screen">
+    <form method="post" action="{{ cpUrl('awesemo/custom/save') }}" accept-charset="UTF-8" enctype="multipart/form-data" class="awesemo-form">
+        {{ csrf_field() }}
+        {% if not isNew %}<input type="hidden" name="iconId" value="{{ icon.id }}">{% endif %}
+
+        <div class="awesemo-field">
+            <label for="awesemo-name">{{ 'Name'|t('awesemo') }}</label>
+            <p class="awesemo-field__instructions">{{ 'The part that goes after `fa-`. Referenced as `custom:that-name`.'|t('awesemo') }}</p>
+            <input type="text" class="text fullwidth" id="awesemo-name" name="name" value="{{ old.name }}" autocomplete="off">
+            {{ errorList(errors, 'name') }}
+        </div>
+
+        <div class="awesemo-field">
+            <label for="awesemo-label">{{ 'Label'|t('awesemo') }}</label>
+            <p class="awesemo-field__instructions">{{ 'What the picker shows. Defaults to the name, tidied up.'|t('awesemo') }}</p>
+            <input type="text" class="text fullwidth" id="awesemo-label" name="label" value="{{ old.label }}">
+            {{ errorList(errors, 'label') }}
+        </div>
+
+        <div class="awesemo-field">
+            <label for="awesemo-keywords">{{ 'Keywords'|t('awesemo') }}</label>
+            <p class="awesemo-field__instructions">{{ 'Extra words the picker should match on — the things people call this that are not its name.'|t('awesemo') }}</p>
+            <input type="text" class="text fullwidth" id="awesemo-keywords" name="keywords" value="{{ old.keywords }}">
+        </div>
+
+        <div class="awesemo-field">
+            <label for="awesemo-file">{{ 'SVG'|t('awesemo') }}</label>
+            <p class="awesemo-field__instructions">{{ 'Upload a file (up to {size} KB) or paste the markup. It is sanitised on the way in — script, external references and event handlers are removed — and only the drawing is kept, so it inherits colour and size like every other icon.'|t('awesemo', { size: maxKb }) }}</p>
+            <input type="file" id="awesemo-file" name="file" accept=".svg,image/svg+xml">
+            {{ errorList(errors, 'body') }}
+        </div>
+
+        <div class="awesemo-field">
+            <label for="awesemo-svg">{{ 'or paste markup'|t('awesemo') }}</label>
+            <textarea class="text fullwidth code" id="awesemo-svg" name="svg" rows="6" placeholder="<svg viewBox=&quot;0 0 512 512&quot;>…</svg>">{{ old.svg }}</textarea>
+        </div>
+
+        {% if not isNew %}
+            <div class="awesemo-field">
+                <span class="awesemo-field__label">{{ 'Preview'|t('awesemo') }}</span>
+                <div class="awesemo-preview">{{ preview|raw }}</div>
+                <p class="light">{{ 'viewBox 0 0 {w} {h}'|t('awesemo', { w: icon.width, h: icon.height }) }}</p>
+            </div>
+        {% endif %}
+
+        <div class="awesemo-actions">
+            <button type="submit" class="btn submit">{{ 'Save'|t('awesemo') }}</button>
+        </div>
+    </form>
+
+    {% if not isNew %}
+        <hr>
+        <form method="post" action="{{ cpUrl('awesemo/custom/' ~ icon.id ~ '/delete') }}" accept-charset="UTF-8" data-awesemo-confirm="{{ 'Delete this icon? Anywhere it is used will render nothing.'|t('awesemo') }}">
+            {{ csrf_field() }}
+            <button type="submit" class="btn delete">{{ 'Delete'|t('awesemo') }}</button>
+        </form>
+    {% endif %}
+</div>
