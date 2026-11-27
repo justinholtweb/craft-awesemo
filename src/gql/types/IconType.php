@@ -102,6 +102,18 @@ class IconType
                 'description' => 'Whether the installed version has this icon in this style.',
                 'resolve' => static fn(Icon $icon): bool => $icon->getIsAvailable(),
             ],
+            'styles' => [
+                'type' => Type::nonNull(Type::listOf(Type::nonNull(Type::string()))),
+                'description' => 'Every style the installed version has this icon in.',
+                'resolve' => static fn(Icon $icon): array => $icon->getIsCustom()
+                    ? ['custom']
+                    : array_values($icon->getDefinition()?->styles ?? []),
+            ],
+            'categories' => [
+                'type' => Type::nonNull(Type::listOf(Type::nonNull(Type::string()))),
+                'description' => 'Font Awesome’s categories for this icon.',
+                'resolve' => static fn(Icon $icon): array => array_values($icon->getDefinition()?->categories ?? []),
+            ],
             'classes' => [
                 'type' => Type::nonNull(Type::string()),
                 'description' => 'The web-font classes for the installed version, e.g. `fa-solid fa-user`.',

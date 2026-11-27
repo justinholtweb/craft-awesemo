@@ -229,7 +229,8 @@ class Health extends Component
             );
         }
 
-        if (!$issues) {
+        // Passing checks report themselves as OK, so "nothing to report" means nothing worse.
+        if (!array_filter($issues, static fn(HealthIssue $issue) => $issue->level !== HealthIssue::OK)) {
             $issues[] = new HealthIssue(
                 key: 'all-clear',
                 level: HealthIssue::OK,

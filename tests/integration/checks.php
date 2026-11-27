@@ -986,6 +986,121 @@ check('with nothing anywhere, the picker builds the catalogue itself', function(
 });
 
 // -----------------------------------------------------------------------------
+section('Stored options are content, not code');
+
+check('a stored value cannot carry attributes, an element name, an id or free-form CSS', function() {
+    $icon = Icon::fromValue(Json::encode(['name' => 'user', 'style' => 'solid', 'options' => [
+        'onmouseover' => 'alert(1)',
+        'attributes' => ['onclick' => 'alert(2)'],
+        'tag' => 'img src=x onerror=alert(3)',
+        'id' => 'x" onfocus="alert(4)',
+        'color' => 'red;background:url(javascript:alert(5))',
+        'rotate' => '90deg;background:url(x)',
+        'class' => 'ok" onblur="alert(6)',
+        'size' => '2x',
+        'fixedWidth' => true,
+    ]]));
+    $html = (string)$icon->render(['mode' => Settings::MODE_WEBFONT]);
+
+    foreach (['onmouseover', 'onclick', 'onerror', 'onfocus', 'onblur', 'javascript', '<img', 'background'] as $bad) {
+        if (str_contains($html, $bad)) {
+            return "$bad survived: $html";
+        }
+    }
+
+    return str_contains($html, 'fa-2x') && str_contains($html, 'fa-fw') && str_starts_with($html, '<i ') ?: $html;
+});
+
+check('presentational stored options still work', function() {
+    $stored = justinholtweb\awesemo\models\RenderOptions::sanitizeStored([
+        'size' => 'lg', 'animation' => 'spin', 'rotate' => 90, 'flip' => 'both', 'pull' => 'left',
+        'label' => 'Account', 'color' => '#c00', 'class' => 'one two', 'border' => 1, 'nonsense' => 'x',
+    ]);
+
+    return $stored === [
+        'size' => 'lg', 'animation' => 'spin', 'rotate' => '90', 'flip' => 'both', 'pull' => 'left',
+        'label' => 'Account', 'color' => '#c00', 'class' => ['one', 'two'], 'border' => true,
+    ] ?: json_encode($stored);
+});
+
+check('template options keep data attributes, but never an event handler or a broken name', function() {
+    $html = (string)Plugin::getInstance()->icons->render('solid:user', [
+        'mode' => Settings::MODE_WEBFONT,
+        'data-track' => 'nav',
+        'onclick' => 'alert(1)',
+        'x" onmouseover="alert(2)' => 'y',
+    ]);
+
+    return str_contains($html, 'data-track="nav"') && !str_contains($html, 'onclick') && !str_contains($html, 'onmouseover') ?: $html;
+});
+
+// -----------------------------------------------------------------------------
+section('Control panel sidebar');
+
+check('blank sidebar settings are stored as null and change nothing', function() use ($plugin) {
+    $nav = new Settings(['navLabel' => '  ', 'navIcon' => '', 'navIconSvg' => "\n"]);
+    $nav->validate(['navLabel', 'navIcon', 'navIconSvg']);
+    $item = $plugin->customiseNavItem(['label' => 'Awesemo', 'icon' => '/default.svg'], $nav);
+
+    return $nav->navLabel === null && $nav->navIcon === null && $nav->navIconSvg === null
+        && $item === ['label' => 'Awesemo', 'icon' => '/default.svg']
+        ?: json_encode([$nav->toArray(['navLabel', 'navIcon', 'navIconSvg']), $item]);
+});
+
+check('a label and a Craft icon name replace the defaults', function() use ($plugin) {
+    $nav = new Settings(['navLabel' => 'Icons', 'navIcon' => 'icons']);
+    $item = $plugin->customiseNavItem(['label' => 'Awesemo', 'icon' => '/default.svg'], $nav);
+
+    return $nav->validate(['navLabel', 'navIcon']) && $item === ['label' => 'Icons', 'icon' => 'icons'] ?: json_encode([$nav->getErrors(), $item]);
+});
+
+check('an icon name Craft does not have is refused, and never reaches the nav', function() use ($plugin) {
+    $nav = new Settings(['navIcon' => 'no-such-icon-anywhere']);
+    $item = $plugin->customiseNavItem(['label' => 'Awesemo', 'icon' => '/default.svg'], $nav);
+
+    return !$nav->validate(['navIcon']) && $item['icon'] === '/default.svg' ?: json_encode($item);
+});
+
+check('pasted SVG wins over the icon name, and is sanitised every time it is drawn', function() use ($plugin) {
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script><circle cx="5" cy="5" r="4" onload="alert(2)"/></svg>';
+    $nav = new Settings(['navIcon' => 'icons', 'navIconSvg' => $svg]);
+    $item = $plugin->customiseNavItem(['label' => 'Awesemo', 'icon' => '/default.svg'], $nav);
+    $icon = (string)$item['icon'];
+
+    return $nav->validate(['navIcon', 'navIconSvg']) && str_starts_with($icon, '<svg') && str_contains($icon, '<circle')
+        && !str_contains($icon, '<script') && !str_contains($icon, 'onload')
+        ?: $icon;
+});
+
+check('text that is not one <svg> element is refused, and a path is never read as a file', function() use ($plugin) {
+    foreach (['/etc/passwd', '<div>no</div>', '<svg><g></svg>', '<svg></svg><svg></svg>'] as $bad) {
+        $nav = new Settings(['navIconSvg' => $bad]);
+        $item = $plugin->customiseNavItem(['label' => 'Awesemo', 'icon' => '/default.svg'], $nav);
+
+        if ($nav->validate(['navIconSvg']) || $item['icon'] !== '/default.svg') {
+            return 'accepted: ' . $bad;
+        }
+    }
+
+    return true;
+});
+
+check('the real nav item carries the settings through', function() use ($plugin, $settings) {
+    $before = [$settings->navLabel, $settings->navIcon];
+    $settings->navLabel = 'Font Awesome';
+    $settings->navIcon = 'icons';
+
+    try {
+        $item = $plugin->getCpNavItem();
+    } finally {
+        [$settings->navLabel, $settings->navIcon] = $before;
+    }
+
+    return ($item['label'] ?? null) === 'Font Awesome' && ($item['icon'] ?? null) === 'icons' && isset($item['subnav']['icons'])
+        ?: json_encode($item);
+});
+
+// -----------------------------------------------------------------------------
 section('Cleanup');
 
 foreach ($createdIcons as $id) {

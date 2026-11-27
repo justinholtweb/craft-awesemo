@@ -145,7 +145,15 @@ class Renderer extends Component
      */
     private function commonAttributes(Icon $icon, RenderOptions $options): array
     {
-        $attributes = $options->attributes;
+        // Whatever asked for them, attribute names stay attribute names: nothing that could close
+        // the tag, and no event handlers. Values are encoded by Html::tag() as usual.
+        $attributes = array_filter(
+            $options->attributes,
+            static fn($value, $name) => is_string($name)
+                && preg_match('/^[A-Za-z_:][A-Za-z0-9_:.-]*$/', $name)
+                && !str_starts_with(strtolower($name), 'on'),
+            ARRAY_FILTER_USE_BOTH,
+        );
 
         if ($options->id) {
             $attributes['id'] = $options->id;

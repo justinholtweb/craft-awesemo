@@ -74,6 +74,77 @@ class RenderOptions extends Model
     /** Any other HTML attributes, as `name => value`. */
     public array $attributes = [];
 
+    public const SIZES = ['2xs', 'xs', 'sm', 'lg', 'xl', '2xl', '1x', '2x', '3x', '4x', '5x', '6x', '7x', '8x', '9x', '10x'];
+    public const ANIMATIONS = ['spin', 'spin-pulse', 'beat', 'fade', 'beat-fade', 'bounce', 'shake', 'flip'];
+    public const FLIPS = ['horizontal', 'vertical', 'both'];
+    public const PULLS = ['left', 'right'];
+    public const MODES = ['webfont', 'svg', 'sprite'];
+    public const TAGS = ['i', 'span'];
+
+    /**
+     * Options as a *stored value* may carry them — a field's JSON, a GraphQL or MCP write, an
+     * import — reduced to the presentational ones, each checked.
+     *
+     * Template options are code and can say anything (`{ 'data-x': 1 }` becomes an attribute).
+     * Stored options are content, written by authors, API clients and agents, so they get no
+     * attributes, no element name, no id, and nothing free-form inside a `style`. Applied when a
+     * value is *read* as well as written, so a row saved before this existed is safe too.
+     *
+     * @param array<string, mixed> $options
+     * @return array<string, mixed>
+     */
+    public static function sanitizeStored(array $options): array
+    {
+        $clean = [];
+
+        foreach ($options as $key => $value) {
+            $key = match ($key) {
+                'classes' => 'class',
+                'ariaLabel', 'aria-label' => 'label',
+                'fixed-width', 'fw' => 'fixedWidth',
+                'spin' => 'animation',
+                default => $key,
+            };
+
+            $clean[$key] = match ($key) {
+                'fixedWidth', 'listItem', 'spinReverse', 'border', 'swapOpacity', 'inverse' => (bool)$value,
+                'size' => self::oneOf($value, self::SIZES),
+                'animation' => $value === true ? 'spin' : self::oneOf($value, self::ANIMATIONS),
+                'flip' => self::oneOf($value, self::FLIPS),
+                'pull' => self::oneOf($value, self::PULLS),
+                'mode' => self::oneOf($value, self::MODES),
+                'rotate' => is_numeric($value) && abs((float)$value) <= 360 ? (string)(0 + $value) : null,
+                'label', 'title' => is_scalar($value) && $value !== '' ? mb_substr((string)$value, 0, 200) : null,
+                'color' => is_string($value) && preg_match('/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i', $value) ? $value : null,
+                'class' => self::safeClasses($value),
+                default => null,
+            };
+
+            if ($clean[$key] === null || $clean[$key] === []) {
+                unset($clean[$key]);
+            }
+        }
+
+        return $clean;
+    }
+
+    private static function oneOf(mixed $value, array $allowed): ?string
+    {
+        return is_string($value) && in_array($value, $allowed, true) ? $value : null;
+    }
+
+    /** @return string[]|null */
+    private static function safeClasses(mixed $value): ?array
+    {
+        $classes = is_array($value) ? $value : preg_split('/\s+/', trim((string)(is_scalar($value) ? $value : '')));
+        $classes = array_values(array_filter(
+            (array)$classes,
+            static fn($class) => is_string($class) && preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/', $class),
+        ));
+
+        return $classes ? array_slice($classes, 0, 10) : null;
+    }
+
     public static function fromArray(array|RenderOptions|null $options): self
     {
         if ($options instanceof self) {

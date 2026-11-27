@@ -95,6 +95,46 @@ needs no Twig at all:
 myIconField { name classes viewBox paths svg html(mode: "webfont", size: "lg") }
 ```
 
+Both can be written by GraphQL mutations, with any spelling a template accepts. An icon the
+catalogue does not have is refused, wherever the value came from:
+
+```graphql
+save_blog_article_Entry(id: 12, myIconField: { name: "fa fa-thumbs-o-up" }) { id }
+```
+
+## GraphQL catalogue
+
+For icons that do not live in a field, and for front ends that need to load the right version.
+Give a schema the **Look up and search icons** scope (it can safely be the public schema: none of
+it is private):
+
+```graphql
+{
+  awesemoIcon(icon: "brands:github") { key svg }
+  awesemoIcons(search: "arrow", style: "solid", limit: 12) { name label html }
+  awesemoDelivery { version mode cssUrls jsUrls }
+}
+```
+
+## MCP
+
+On Craft 5.12.1 and later, Awesemo adds tools to Craft’s MCP server, so an AI agent can manage
+icons the way an author does:
+
+| Tool | Who | What |
+|---|---|---|
+| `awesemo_icons_search` | control panel users | Search the catalogue and uploaded icons |
+| `awesemo_icon_get` | control panel users | Resolve any spelling, Font Awesome 4/5 names included; get the field value, the rich-text markup the editor inserts, Twig and rendered HTML |
+| `awesemo_categories_list` | control panel users | Categories and styles to filter by |
+| `awesemo_status` | Awesemo access | Source, installed version, render mode, catalogue state |
+| `awesemo_health_check` | Awesemo access | The Health screen’s checks |
+| `awesemo_usage_get` | Awesemo access | Where each icon is used, from the last scan |
+| `awesemo_usage_scan` | *Manage the catalogue* | Run a usage scan |
+| `awesemo_catalog_build` | *Manage the catalogue* | Rebuild the catalogue from the configured source |
+
+Icon fields also work with Craft’s own `elements_get` and `elements_update`: values come back as
+objects and go in with any spelling.
+
 ---
 
 ## Rich text
@@ -172,7 +212,7 @@ rebuilds its own from the path data, one icon at a time.
 
 ## Requirements
 
-Craft CMS 5.3+, PHP 8.2+. No runtime dependencies. CKEditor and Redactor integrations activate
+Craft CMS 5.3+, PHP 8.2+ (the MCP tools need Craft 5.12.1+). No runtime dependencies. CKEditor and Redactor integrations activate
 only when those plugins are installed.
 
 ## Installation
