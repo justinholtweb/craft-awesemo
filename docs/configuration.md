@@ -175,6 +175,18 @@ usage scan, building the sprite, and the Custom icons screen entirely.
 Without it a user can still open the Icons screen, search it, and use the picker everywhere it
 appears — which is the point, because that is all most authors need.
 
+The same split applies to Awesemo's [MCP tools](https://justinholt.com/plugins/craft-awesemo/docs/mcp).
+
+## Control panel sidebar
+
+- **Sidebar label** — what the nav item says. Empty for *Awesemo*.
+- **Sidebar icon** — any icon from Craft's own icon picker. Empty for Awesemo's.
+- **Custom SVG icon** — paste one `<svg>` element to use instead. It is sanitised every time it
+  is drawn, and a single-colour icon drawn in `currentColor` matches the rest of the sidebar.
+
+An override set in Craft's **Settings → Control Panel Navigation** still wins. A value that can't
+be drawn falls back to Awesemo's own icon rather than breaking the nav.
+
 ## Next
 
 - [Usage](https://justinholt.com/plugins/craft-awesemo/docs/usage) — Twig, fields, rich text and the console
