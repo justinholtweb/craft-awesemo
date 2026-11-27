@@ -1,8 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Awesemo">
-    <!-- Single-colour silhouette for the nav, which Craft tints itself: one fill, no strokes.
-         Scaled into 2–62 of the box, because the nav has already applied a margin once. -->
-    <rect x="2" y="2" width="26" height="26" rx="6"/>
-    <rect x="2" y="36" width="26" height="26" rx="6"/>
-    <rect x="36" y="36" width="26" height="26" rx="6"/>
-    <path d="M49 2C50.3 11 53.5 13.7 62 15C53.5 16.3 50.3 19 49 28C47.7 19 44.5 16.3 36 15C44.5 13.7 47.7 11 49 2Z"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Control-panel nav icon. Craft paints this as a flat silhouette at roughly 16px, so it is drawn
+  as bold masses — antenna, head, chest, two arms — with the eyes, mouth and speaker punched out
+  by fill-rule rather than drawn in a second colour.
+
+  Deliberately less detailed than src/icon.svg: the mouth slats, the speaker cone, the chest
+  lettering, the tape and the red light are all sub-pixel at nav size and only close the face up.
+  Keep them out of here.
+
+  The mark is scaled into 2–98 of the viewBox; at its natural size it carries the tile's margin,
+  which the nav has already applied once.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Awesemo">
+  <g transform="translate(-4.55 -2.36) scale(1.0909)">
+    <!-- Antenna and arms. Nonzero: the ball and the stem overlap on purpose. -->
+    <path fill="currentColor" d="
+      M55,9 A5,5 0 1 1 45,9 A5,5 0 1 1 55,9 Z
+      M47.25,9 H52.75 V19 H47.25 Z
+      M11,60 H12 A4,4 0 0 1 16,64 V80 A4,4 0 0 1 12,84 H11 A4,4 0 0 1 7,80 V64 A4,4 0 0 1 11,60 Z
+      M88,60 H89 A4,4 0 0 1 93,64 V80 A4,4 0 0 1 89,84 H88 A4,4 0 0 1 84,80 V64 A4,4 0 0 1 88,60 Z
+    "/>
+
+    <!-- Head: box, two eyes, one solid slot for a mouth. -->
+    <path fill="currentColor" fill-rule="evenodd" d="
+      M30,19 H70 A5,5 0 0 1 75,24 V44 A5,5 0 0 1 70,49 H30 A5,5 0 0 1 25,44 V24 A5,5 0 0 1 30,19 Z
+      M45,30 A5.5,5.5 0 1 1 34,30 A5.5,5.5 0 1 1 45,30 Z
+      M66,30 A5.5,5.5 0 1 1 55,30 A5.5,5.5 0 1 1 66,30 Z
+      M33,39.5 H67 V45.5 H33 Z
+    "/>
+
+    <!-- Chest: the fake speaker, punched. -->
+    <path fill="currentColor" fill-rule="evenodd" d="
+      M22,55 H78 A5,5 0 0 1 83,60 V87 A5,5 0 0 1 78,92 H22 A5,5 0 0 1 17,87 V60 A5,5 0 0 1 22,55 Z
+      M58,73.5 A8,8 0 1 1 42,73.5 A8,8 0 1 1 58,73.5 Z
+    "/>
+  </g>
 </svg>

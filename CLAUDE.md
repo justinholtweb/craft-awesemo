@@ -186,13 +186,24 @@ See also `[[craft-plugin-gotchas]]` in the shared memory for family-wide traps.
 
 ## The icon
 
-`resources/icon.svg` (new in 6.0): three white rounded tiles and a four-point sparkle in a 2×2
-grid — a catalogue of icons — in `#FEFEFE` on the family's rounded tile (`rx="22.44"`), accent
-`#4C7DDA`. `resources/icon-mask.svg` is the same arrangement as one flat silhouette in a 64-unit
-box, scaled into 2–62 because the nav has already applied a margin once.
+`resources/icon.svg` is A.W.E.S.O.M.-O 4000 — a robot made of cardboard boxes, carrying the three things
+that identify him: a fake speaker, the name written across the chest, and a blinking red light.
+Pixel & Tonic have said they have no issue with the character. Accent `#4C7DDA`, mark in `#FEFEFE`, on the family's rounded tile (`rx="22.44"`).
 
-The 5.x line, `promos/` and the marketing site still carry the old icon; they have not been
-switched to this one.
+Eyes, mouth, speaker, lettering and the tape strip are the **tile showing through** — punched with
+`fill-rule="evenodd"` rather than drawn in a second colour, so the whole mark is one white mass
+plus one red dot. The mouth slats are a *third* crossing, which is why they fill rather than
+punch. The antenna and arms are a separate nonzero path, because the ball and the stem overlap on
+purpose and even-odd would turn the overlap into a hole.
+
+`resources/icon-mask.svg` is deliberately **less** detailed: Craft paints it as a flat silhouette at
+~16px, where the slats, the cone, the lettering and the light are sub-pixel and only close the
+face up. It also scales the mark into 2–98 of the viewBox, because the nav has already applied a
+margin once.
+
+Three copies exist and all three have to move together: `resources/icon.svg`,
+`promos/assets/icon.svg`, and `justinholt/web/images/plugins/awesemo.svg` (followed by
+`ddev craft index-assets/all`, or the page import relates nothing).
 
 ## Plugin Store promos
 

@@ -27,7 +27,6 @@ MCP tool names, GraphQL types and stored field values.
 - The CKEditor button is registered as a CKEditor 6 package, and CKEditor's HTML sanitiser keeps
   `data-awesemo` and `aria-hidden` on icons (replacing the HTML Purifier configuration).
 - Downloads go through Laravel's HTTP client, and the catalogue build lock is a cache lock.
-- A new icon.
 
 ### Removed
 
