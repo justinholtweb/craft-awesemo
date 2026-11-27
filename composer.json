@@ -1,7 +1,7 @@
 {
     "name": "justinholtweb/craft-awesemo",
     "description": "Font Awesome, managed. Pick a version or a kit, browse and search every icon in the control panel, insert icons in CKEditor and Redactor, and render them as web font or inline SVG from one Twig call.",
-    "version": "5.1.0",
+    "version": "5.2.0",
     "type": "craft-plugin",
     "keywords": [
         "craftcms",

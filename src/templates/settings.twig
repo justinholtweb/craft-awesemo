@@ -274,3 +274,40 @@
     type: 'number',
     instructions: 'Seconds. Only affects what the health screen says — nothing expires on its own.'|t('awesemo'),
 }) }}
+
+<hr>
+
+<h2>{{ 'Control panel'|t('awesemo') }}</h2>
+
+<p class="light">{{ 'How Awesemo appears in the control panel’s sidebar. An override set in Settings → Control Panel Navigation takes precedence.'|t('awesemo') }}</p>
+
+{{ forms.textField({
+    label: 'Sidebar label'|t('awesemo'),
+    instructions: 'Leave empty for “Awesemo”.'|t('awesemo'),
+    id: 'navLabel',
+    name: 'navLabel',
+    value: settings.navLabel,
+    placeholder: 'Awesemo',
+    maxlength: 64,
+    errors: settings.getErrors('navLabel'),
+}) }}
+
+{{ forms.iconPickerField({
+    label: 'Sidebar icon'|t('awesemo'),
+    instructions: 'Leave empty for Awesemo’s own icon.'|t('awesemo'),
+    id: 'navIcon',
+    name: 'navIcon',
+    value: settings.navIcon,
+    errors: settings.getErrors('navIcon'),
+}) }}
+
+{{ forms.textareaField({
+    label: 'Custom SVG icon'|t('awesemo'),
+    instructions: 'Optional. Paste one `<svg>` element to use instead of the icon above. It’s sanitised every time it’s drawn; a single-colour icon using `currentColor` matches the rest of the sidebar.'|t('awesemo'),
+    id: 'navIconSvg',
+    name: 'navIconSvg',
+    value: settings.navIconSvg,
+    rows: 4,
+    class: 'code',
+    errors: settings.getErrors('navIconSvg'),
+}) }}

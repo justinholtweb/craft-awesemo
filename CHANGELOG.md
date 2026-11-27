@@ -1,5 +1,41 @@
 # Release Notes for Awesemo
 
+## 5.2.0 — 2026-11-27
+
+### Added
+
+- **MCP tools for Craft’s MCP server**, on Craft 5.12.1 and later: `awesemo_status`,
+  `awesemo_icons_search`, `awesemo_icon_get`, `awesemo_categories_list`, `awesemo_health_check`,
+  `awesemo_usage_get`, `awesemo_usage_scan` and `awesemo_catalog_build`. An agent can find an icon,
+  resolve any spelling of one (Font Awesome 4 and 5 names included), and get back the exact markup
+  the CKEditor button inserts and the value an Icon field stores. Looking icons up needs control
+  panel access, as the field picker does. Status, health and usage need access to Awesemo, and
+  building or scanning needs *Manage the catalogue*. On earlier Craft versions nothing is
+  registered, so Awesemo still installs on 5.3 and later.
+- **Icon and Icons fields work with Craft’s own `elements_*` MCP tools.** `elements_get` returns each
+  icon as an object (`name`, `style`, `family`, `key`, `label`, `classes`) instead of a JSON string.
+  `elements_field_schema` describes the input, and `elements_update` accepts any spelling and stores
+  the resolved icon.
+- **GraphQL mutations for Icon and Icons fields**, through a new `AwesemoIconInput` type: `name` in
+  any spelling, an optional `style` and `family`, and `options` as JSON. A legacy name is resolved
+  before it is stored, so `fa fa-thumbs-o-up` is saved as `regular:thumbs-up`.
+- **GraphQL catalogue queries**: `awesemoIcon(icon:)` resolves one icon the way `awesemo()` does in a
+  template; `awesemoIcons(search:, style:, category:, limit:, offset:)` searches like the picker; and
+  `awesemoDelivery` returns the installed version, render mode, and the stylesheets or kit script a
+  page has to load. They sit behind a new **Look up and search icons** schema scope. Nothing they
+  return is private, so the scope can be given to the public schema.
+- `styles` and `categories` on `AwesemoIcon`.
+- **Sidebar label and icon settings**: a custom label, any icon from Craft’s icon picker, or a
+  pasted SVG, which is sanitised every time it is drawn. Craft’s own Settings → Control Panel
+  Navigation overrides still win.
+
+### Changed
+
+- Icon and Icons fields now refuse an icon the catalogue doesn’t have, and Icons fields refuse more
+  icons than their **Maximum icons**. The picker already prevented both; GraphQL, MCP, imports and
+  PHP did not. Only a changed value is checked, so an icon that a newer Font Awesome version
+  dropped never blocks an unrelated edit. The Health screen still reports those.
+
 ## 5.1.0 — 2026-10-09
 ### Added
 

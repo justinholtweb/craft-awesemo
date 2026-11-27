@@ -6,9 +6,14 @@ use Craft;
 use craft\base\Model;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterComponentTypesEvent;
+use craft\events\RegisterGqlQueriesEvent;
+use craft\events\RegisterGqlSchemaComponentsEvent;
+use craft\events\RegisterGqlTypesEvent;
 use craft\events\RegisterUrlRulesEvent;
 use craft\events\RegisterUserPermissionsEvent;
+use craft\helpers\Html;
 use craft\services\Fields;
+use craft\services\Gql;
 use craft\services\UserPermissions;
 use craft\web\Response;
 use craft\web\twig\variables\CraftVariable;
@@ -16,6 +21,11 @@ use craft\web\UrlManager;
 use craft\web\View;
 use justinholtweb\awesemo\fields\IconField;
 use justinholtweb\awesemo\fields\IconsField;
+use justinholtweb\awesemo\gql\queries\AwesemoQueries;
+use justinholtweb\awesemo\gql\types\DeliveryType;
+use justinholtweb\awesemo\gql\types\IconInputType;
+use justinholtweb\awesemo\gql\types\IconType;
+use justinholtweb\awesemo\models\Icon;
 use justinholtweb\awesemo\models\Settings;
 use justinholtweb\awesemo\services\Artifacts;
 use justinholtweb\awesemo\services\Catalog;
@@ -30,6 +40,7 @@ use justinholtweb\awesemo\services\Svg;
 use justinholtweb\awesemo\services\Usage;
 use justinholtweb\awesemo\twig\AwesemoVariable;
 use justinholtweb\awesemo\twig\Extension;
+use Throwable;
 use yii\base\Event;
 
 /**
@@ -61,6 +72,9 @@ class Plugin extends BasePlugin
 
     /** Log category used by everything in the plugin. */
     public const LOG_CATEGORY = 'awesemo';
+
+    /** The first Craft version whose MCP server Awesemo's tools are written for. */
+    public const MCP_MIN_CRAFT_VERSION = '5.12.1';
 
     public string $schemaVersion = '1.1.0';
 
@@ -97,6 +111,18 @@ class Plugin extends BasePlugin
         $this->registerTwig();
         $this->registerDelivery();
         $this->registerRichTextIntegrations();
+        $this->registerGraphQl();
+        $this->registerMcp();
+    }
+
+    /**
+     * Whether this Craft has the MCP server Awesemo's tools need (5.12.1 or later).
+     */
+    public static function mcpAvailable(?string $craftVersion = null): bool
+    {
+        return version_compare($craftVersion ?? Craft::$app->getVersion(), self::MCP_MIN_CRAFT_VERSION, '>=')
+            && class_exists(\craft\services\Mcp::class)
+            && class_exists(\Mcp\Capability\Attribute\McpTool::class);
     }
 
     public function getCpNavItem(): ?array
@@ -133,6 +159,46 @@ class Plugin extends BasePlugin
                 'label' => Craft::t('awesemo', 'Settings'),
                 'url' => 'settings/plugins/awesemo',
             ];
+        }
+
+        return $this->customiseNavItem($item, $this->getSettings());
+    }
+
+    /**
+     * The sidebar label and icon from settings: pasted SVG (sanitised every time it is drawn),
+     * then an icon name, then Awesemo's own icon. Craft's own Settings → Control Panel Navigation
+     * overrides still win, because Craft applies them afterwards. A bad value never breaks the nav.
+     *
+     * @param array<string, mixed> $item
+     * @return array<string, mixed>
+     */
+    public function customiseNavItem(array $item, Settings $settings): array
+    {
+        $label = trim((string)$settings->navLabel);
+
+        if ($label !== '') {
+            $item['label'] = $label;
+        }
+
+        $svg = trim((string)$settings->navIconSvg);
+        $icon = trim((string)$settings->navIcon);
+
+        try {
+            if ($svg !== '' && Settings::isSvgMarkup($svg)) {
+                $sanitised = Html::svg($svg, true, true, true);
+
+                if ($sanitised !== '') {
+                    $item['icon'] = $sanitised;
+
+                    return $item;
+                }
+            }
+
+            if ($icon !== '' && Settings::cpIconExists($icon)) {
+                $item['icon'] = $icon;
+            }
+        } catch (Throwable $e) {
+            Craft::warning('Couldn’t draw the custom nav icon: ' . $e->getMessage(), self::LOG_CATEGORY);
         }
 
         return $item;
@@ -279,5 +345,104 @@ class Plugin extends BasePlugin
 
         (new richtext\CkeditorIntegration())->register();
         (new richtext\RedactorIntegration())->register();
+    }
+
+    /**
+     * Catalogue queries behind the `awesemoIcons:read` scope, and the field types' own types.
+     * The field values themselves need no scope: an icon is readable wherever its entry is.
+     */
+    private function registerGraphQl(): void
+    {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_TYPES, function(RegisterGqlTypesEvent $event) {
+            $event->types[] = IconType::class;
+            $event->types[] = IconInputType::class;
+            $event->types[] = DeliveryType::class;
+        });
+
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+            $event->queries = array_merge($event->queries, AwesemoQueries::getQueries());
+        });
+
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_SCHEMA_COMPONENTS, function(RegisterGqlSchemaComponentsEvent $event) {
+            $event->queries[Craft::t('awesemo', 'Awesemo')] = [
+                AwesemoQueries::SCOPE . ':read' => [
+                    'label' => Craft::t('awesemo', 'Look up and search icons, and read how Font Awesome is delivered (awesemoIcon, awesemoIcons, awesemoDelivery)'),
+                ],
+            ];
+        });
+    }
+
+    /**
+     * MCP, on Craft 5.12.1 and later. Nothing here touches an MCP class on older Craft, where
+     * the server does not exist.
+     *
+     * Three parts: Awesemo's own tools; Icon fields serialised for core's `elements_*` tools as
+     * objects instead of the JSON string they are stored as (their input side comes from the
+     * GraphQL mutation type, which core reads on its own); and a line in the instructions every
+     * client gets on connect, so an agent writing rich text inserts the same markup an author's
+     * picker would.
+     */
+    private function registerMcp(): void
+    {
+        if (!self::mcpAvailable()) {
+            return;
+        }
+
+        Event::on(
+            \craft\services\Mcp::class,
+            \craft\services\Mcp::EVENT_REGISTER_CAPABILITY_TYPES,
+            static function(RegisterComponentTypesEvent $event) {
+                $event->types[] = mcp\AwesemoTools::class;
+            },
+        );
+
+        Event::on(
+            \craft\mcp\serializers\ElementSerializer::class,
+            \craft\mcp\serializers\ElementSerializer::EVENT_SERIALIZING,
+            static function(\craft\mcp\events\ElementSerializing $event) {
+                $event->serializedData = self::serializeIconFields($event->element, $event->serializedData);
+            },
+        );
+
+        Event::on(
+            \craft\mcp\AdminInstructions::class,
+            \craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS,
+            static function(\craft\mcp\events\CollectingServerInstructions $event) {
+                $event->instructions[] = 'Font Awesome icons (Awesemo): find one with awesemo_icons_search, then call awesemo_icon_get. Set an Icon or Icons field to its fieldValue ({name, style, family}; Icons takes a list). In rich text, insert its richText markup, which is what the editor’s icon button inserts.';
+            },
+        );
+    }
+
+    /**
+     * Icon and Icons field values as objects — `{name, style, family, key, label, classes}` — in
+     * place of the storage JSON string.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function serializeIconFields(\craft\base\ElementInterface $element, array $data): array
+    {
+        foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+            if (!$field instanceof IconField || !array_key_exists($field->handle, $data)) {
+                continue;
+            }
+
+            try {
+                $value = $element->getFieldValue($field->handle);
+
+                $data[$field->handle] = match (true) {
+                    $field instanceof IconsField => array_values(array_map(
+                        static fn(Icon $icon) => $icon->jsonSerialize(),
+                        is_array($value) ? $value : [],
+                    )),
+                    $value instanceof Icon => $value->jsonSerialize(),
+                    default => null,
+                };
+            } catch (Throwable $e) {
+                Craft::warning("Couldn’t serialise {$field->handle} for MCP: " . $e->getMessage(), self::LOG_CATEGORY);
+            }
+        }
+
+        return $data;
     }
 }

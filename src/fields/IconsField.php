@@ -7,6 +7,7 @@ use craft\base\ElementInterface;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use GraphQL\Type\Definition\Type;
+use justinholtweb\awesemo\gql\types\IconInputType;
 use justinholtweb\awesemo\gql\types\IconType;
 use justinholtweb\awesemo\models\Icon;
 use justinholtweb\awesemo\models\RenderOptions;
@@ -126,6 +127,33 @@ class IconsField extends IconField
     public function getContentGqlType(): Type|array
     {
         return Type::listOf(Type::nonNull(IconType::getType()));
+    }
+
+    /** A list of icons, in order. See {@see IconField::getContentGqlMutationArgumentType()}. */
+    public function getContentGqlMutationArgumentType(): Type|array
+    {
+        return [
+            'name' => $this->handle,
+            'type' => Type::listOf(Type::nonNull(IconInputType::getType())),
+            'description' => $this->instructions,
+        ];
+    }
+
+    public function validateIcons(ElementInterface $element): void
+    {
+        parent::validateIcons($element);
+
+        if ($this->maxIcons <= 0 || ($element->id !== null && !$element->isFieldDirty($this->handle))) {
+            return;
+        }
+
+        $count = count($this->normalizeValue($element->getFieldValue($this->handle), $element));
+
+        if ($count > $this->maxIcons) {
+            $element->addError($this->handle, Craft::t('awesemo', 'Choose no more than {max, number} {max, plural, =1{icon} other{icons}}.', [
+                'max' => $this->maxIcons,
+            ]));
+        }
     }
 
     protected function previewHtml(mixed $value, ElementInterface $element): string

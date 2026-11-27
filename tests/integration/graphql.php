@@ -166,7 +166,11 @@ try {
 $gql = Craft::$app->getGql();
 $typeName = Entry::gqlTypeName($entryType);
 
-$allowed = new GqlSchema(['name' => 'Awesemo can read', 'scope' => ["sections.{$section->uid}:read"], 'uid' => StringHelper::UUID()]);
+$allowed = new GqlSchema([
+    'name' => 'Awesemo can read',
+    'scope' => ["sections.{$section->uid}:read", "sections.{$section->uid}:save", 'awesemoIcons:read'],
+    'uid' => StringHelper::UUID(),
+]);
 // Fresh UIDs: Craft keys its GraphQL result cache by schema UID, and UID-less schemas share one.
 $denied = new GqlSchema(['name' => 'Awesemo cannot read', 'scope' => [], 'uid' => StringHelper::UUID()]);
 
@@ -203,6 +207,20 @@ check('a schema without the channel gets no icons at all', function() use ($gql,
     }
 
     return empty($typed['data']['entries']) ?: json_encode($typed);
+});
+
+check('a schema without the awesemoIcons scope has no catalogue queries', function() use ($gql, $denied) {
+    // As above: Craft answers an unknown field with an error or with an empty `data`, and either
+    // way nothing from the catalogue.
+    foreach (['awesemoIcon' => '{ awesemoIcon(icon: "user") { name } }', 'awesemoIcons' => '{ awesemoIcons { name } }', 'awesemoDelivery' => '{ awesemoDelivery { mode } }'] as $field => $query) {
+        $result = $gql->executeQuery($denied, $query);
+
+        if (!empty($result['data'][$field])) {
+            return $query . ' answered: ' . json_encode($result);
+        }
+    }
+
+    return true;
 });
 
 // The reader's schema has to be built from scratch, not layered onto the one above.
@@ -339,6 +357,155 @@ check('both fields share one type', function() use ($run, $allowed) {
     return ($entryData['awesemoIcon']['__typename'] ?? null) === 'AwesemoIcon'
         && ($entryData['awesemoIcons'][0]['__typename'] ?? null) === 'AwesemoIcon'
         ?: json_encode($result);
+});
+
+// -----------------------------------------------------------------------------
+section('GraphQL — catalogue queries');
+
+check('awesemoIcon resolves any spelling, legacy names included', function() use ($gql, $allowed) {
+    $result = $gql->executeQuery($allowed, '{ a: awesemoIcon(icon: "fa fa-thumbs-o-up") { key classes styles categories } b: awesemoIcon(icon: "not-an-icon-at-all") { key } }');
+    $a = $result['data']['a'] ?? null;
+
+    return ($a['key'] ?? null) === 'regular:thumbs-up' && $a['classes'] === 'fa-regular fa-thumbs-up'
+        && in_array('solid', $a['styles'], true) && in_array('Hands', $a['categories'], true)
+        && array_key_exists('b', $result['data']) && $result['data']['b'] === null
+        ?: json_encode($result);
+});
+
+check('awesemoIcons searches, ranks and pages like the picker', function() use ($gql, $allowed) {
+    $first = $gql->executeQuery($allowed, '{ awesemoIcons(search: "user", limit: 3) { name key html(mode: "svg") } }');
+    $second = $gql->executeQuery($allowed, '{ awesemoIcons(search: "user", limit: 3, offset: 3) { name } }');
+    $icons = $first['data']['awesemoIcons'] ?? [];
+    $next = $second['data']['awesemoIcons'] ?? [];
+
+    return count($icons) === 3 && $icons[0]['key'] === 'solid:user' && str_starts_with((string)$icons[0]['html'], '<svg')
+        && count($next) === 3 && array_intersect(array_column($icons, 'name'), array_column($next, 'name')) === []
+        ?: json_encode([$first, $second]);
+});
+
+check('awesemoIcons filters by style and category', function() use ($gql, $allowed) {
+    $result = $gql->executeQuery($allowed, '{ brands: awesemoIcons(style: "brands", limit: 5) { style } animals: awesemoIcons(category: "Animals", limit: 5) { categories } }');
+
+    foreach ($result['data']['brands'] ?? [] as $icon) {
+        if ($icon['style'] !== 'brands') {
+            return json_encode($result);
+        }
+    }
+
+    foreach ($result['data']['animals'] ?? [] as $icon) {
+        if (!in_array('Animals', $icon['categories'], true)) {
+            return json_encode($result);
+        }
+    }
+
+    return !empty($result['data']['brands']) && !empty($result['data']['animals']) ?: json_encode($result);
+});
+
+check('awesemoIcons refuses a page size it would not serve', function() use ($gql, $allowed) {
+    $result = $gql->executeQuery($allowed, '{ awesemoIcons(limit: 500) { name } }');
+
+    return str_contains(json_encode($result['errors'] ?? []), 'limit') ?: json_encode($result);
+});
+
+check('awesemoDelivery says which version and which stylesheets', function() use ($gql, $allowed, $plugin) {
+    $result = $gql->executeQuery($allowed, '{ awesemoDelivery { source version major mode cssUrls jsUrls } }');
+    $d = $result['data']['awesemoDelivery'] ?? null;
+    $source = $plugin->sources->getSource();
+
+    return is_array($d) && $d['source'] === $source->type && $d['major'] === $source->major
+        && $d['cssUrls'] === array_values($source->cssUrls) && $d['mode'] === $plugin->getSettings()->mode
+        ?: json_encode($result);
+});
+
+// -----------------------------------------------------------------------------
+section('GraphQL — mutations');
+
+$mutationName = null;
+
+foreach ($gql->executeQuery($allowed, '{ __schema { mutationType { fields { name } } } }')['data']['__schema']['mutationType']['fields'] ?? [] as $mutationField) {
+    if (str_starts_with($mutationField['name'], 'save_') && str_ends_with($mutationField['name'], '_Entry') && str_contains($mutationField['name'], $handle)) {
+        $mutationName = $mutationField['name'];
+    }
+}
+
+check('a mutation sets an Icon field from any spelling, and the Icons field from a list', function() use ($gql, $allowed, $mutationName, $entry) {
+    if ($mutationName === null) {
+        return 'no save mutation for the fixture';
+    }
+
+    $result = $gql->executeQuery($allowed, 'mutation { ' . $mutationName . '(id: ' . $entry->id . ', awesemoIcon: { name: "fa fa-thumbs-o-up" }, awesemoIcons: [{ name: "github", style: "brands" }, { name: "star", options: "{\\"size\\":\\"2x\\"}" }]) { id } }');
+
+    if (!empty($result['errors'])) {
+        return json_encode($result['errors']);
+    }
+
+    Craft::$app->getElements()->invalidateCachesForElement($entry);
+    $fresh = Entry::find()->id($entry->id)->status(null)->one();
+    $icon = $fresh->getFieldValue('awesemoIcon');
+    $icons = $fresh->getFieldValue('awesemoIcons');
+
+    return $icon?->getKey() === 'regular:thumbs-up'
+        && array_map(static fn($i) => $i->getKey(), $icons) === ['brands:github', 'solid:star']
+        && ($icons[1]->forStorage()['options']['size'] ?? null) === '2x'
+        ?: json_encode([$icon?->getKey(), array_map(static fn($i) => $i->forStorage(), $icons)]);
+});
+
+check('a mutation with an icon that does not exist fails, naming it', function() use ($gql, $allowed, $mutationName, $entry) {
+    if ($mutationName === null) {
+        return 'no save mutation for the fixture';
+    }
+
+    $result = $gql->executeQuery($allowed, 'mutation { ' . $mutationName . '(id: ' . $entry->id . ', awesemoIcon: { name: "definitely-not-an-icon" }) { id } }');
+
+    return str_contains(json_encode($result['errors'] ?? []), 'definitely-not-an-icon') ?: json_encode($result);
+});
+
+// -----------------------------------------------------------------------------
+section('Field validation — every writer, not just the picker');
+
+check('an icon that does not exist is refused, by name', function() use ($entry, $iconField) {
+    $entry->clearErrors();
+    $entry->setFieldValue('awesemoIcon', 'definitely-not-an-icon');
+    $iconField->validateIcons($entry);
+
+    return str_contains(implode(' ', $entry->getErrors('awesemoIcon')), 'definitely-not-an-icon') ?: json_encode($entry->getErrors());
+});
+
+check('real icons, legacy names and an empty value all pass', function() use ($entry, $iconField) {
+    foreach (['solid:user', 'fa fa-thumbs-o-up', null] as $value) {
+        $entry->clearErrors();
+        $entry->setFieldValue('awesemoIcon', $value);
+        $iconField->validateIcons($entry);
+
+        if ($entry->hasErrors()) {
+            return json_encode([$value, $entry->getErrors()]);
+        }
+    }
+
+    return true;
+});
+
+check('an unchanged value is not re-checked, so a retired icon never blocks an unrelated save', function() use ($entry, $iconField) {
+    $fresh = Entry::find()->id($entry->id)->status(null)->one();
+    $fresh->title = 'Edited';
+    $iconField->validateIcons($fresh);
+
+    return !$fresh->hasErrors() ?: json_encode($fresh->getErrors());
+});
+
+check('an Icons field refuses more icons than its maximum', function() use ($entry, $iconsField) {
+    $limited = clone $iconsField;
+    $limited->maxIcons = 2;
+    $entry->clearErrors();
+    $entry->setFieldValue('awesemoIcons', ['solid:user', 'solid:star', 'brands:github']);
+    $limited->validateIcons($entry);
+    $tooMany = $entry->getErrors('awesemoIcons');
+
+    $entry->clearErrors();
+    $entry->setFieldValue('awesemoIcons', ['solid:user', 'solid:star']);
+    $limited->validateIcons($entry);
+
+    return $tooMany !== [] && !$entry->hasErrors() ?: json_encode([$tooMany, $entry->getErrors()]);
 });
 
 // -----------------------------------------------------------------------------

@@ -9,6 +9,7 @@ use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\helpers\Json;
 use GraphQL\Type\Definition\Type;
+use justinholtweb\awesemo\gql\types\IconInputType;
 use justinholtweb\awesemo\gql\types\IconType;
 use justinholtweb\awesemo\models\Icon;
 use justinholtweb\awesemo\models\RenderOptions;
@@ -135,6 +136,54 @@ class IconField extends Field
     public function getContentGqlType(): Type|array
     {
         return IconType::getType();
+    }
+
+    /**
+     * What a GraphQL mutation takes — and, because Craft's MCP server infers a field's input
+     * schema from this when the field declares none, what an agent's `elements_update` takes too.
+     */
+    public function getContentGqlMutationArgumentType(): Type|array
+    {
+        return [
+            'name' => $this->handle,
+            'type' => IconInputType::getType(),
+            'description' => $this->instructions,
+        ];
+    }
+
+    public function getElementValidationRules(): array
+    {
+        return ['validateIcons'];
+    }
+
+    /**
+     * The picker only offers icons that exist. Everything else that writes a value — GraphQL,
+     * MCP, an import, a PHP script — does not go through the picker, so check here.
+     *
+     * Only a value that changed is checked: an icon Font Awesome dropped in a later version
+     * should not stop anyone saving an unrelated edit to the entry. Health reports those.
+     */
+    public function validateIcons(ElementInterface $element): void
+    {
+        if ($element->id !== null && !$element->isFieldDirty($this->handle)) {
+            return;
+        }
+
+        $value = $element->getFieldValue($this->handle);
+        $icons = is_array($value) ? $value : [$value];
+        $plugin = Plugin::getInstance();
+
+        foreach ($icons as $icon) {
+            $icon = $icon instanceof Icon ? $icon : Icon::fromValue($icon);
+
+            if ($icon === null || $plugin->icons->exists($icon)) {
+                continue;
+            }
+
+            $element->addError($this->handle, Craft::t('awesemo', '“{name}” isn’t an icon in this site’s Font Awesome.', [
+                'name' => $icon->getIsCustom() ? 'custom:' . $icon->name : $icon->name,
+            ]));
+        }
     }
 
     /** The element index column: the icon itself, which is the only useful preview there is. */

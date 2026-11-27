@@ -94,6 +94,30 @@ presentational list — no free-form attributes from API clients. No GraphQL per
 an icon is readable wherever its entry is. `tests/integration/graphql.php` builds a throwaway
 channel and runs real queries through `Gql::executeQuery()`.
 
+### GraphQL catalogue and mutations (5.2.0)
+
+`gql\queries\AwesemoQueries` adds `awesemoIcon`, `awesemoIcons` and `awesemoDelivery` behind the
+`awesemoIcons:read` scope — public-safe, it is Font Awesome's metadata. Fields take
+`gql\types\IconInputType` (`AwesemoIconInput`) for mutations; its `normalizeValue` resolves any
+spelling before storage and keeps an unresolvable name as written so **field validation** names it.
+`IconField::validateIcons()` only checks a *changed* value (`isFieldDirty`), so an icon a later
+Font Awesome drops never blocks an unrelated save. Errors go under the bare handle — Craft keys
+them that way whatever you pass.
+
+### MCP (5.2.0, Craft 5.12.1+)
+
+`mcp\AwesemoTools` — eight `awesemo_*` tools, registered only when `Plugin::mcpAvailable()`, so
+`^5.3` stays installable. Names are final (public approvals are stored by name) and shared with
+6.x. Plugin services come from `Plugin::getInstance()`, never constructor injection — the MCP
+container would autowire fresh, unconfigured copies. `helpers\Presenter` is the one output shape
+for MCP *and* the GraphQL catalogue.
+
+Icon fields reach core's `elements_*` tools two ways, neither needing a 5.12-only interface: input
+schema is **inferred from `getContentGqlMutationArgumentType()`**, and output is rewritten in an
+`ElementSerializer::EVENT_SERIALIZING` listener (`Plugin::serializeIconFields()`). A line in
+`CollectingServerInstructions` tells agents to insert `richText` markup, identical to the CKEditor
+button's.
+
 ### Rich text stores markup, not a reference tag
 
 Unlike `[[project_craft_legs]]` and `[[craft-eye project]]`, there is no element and no ref tag:
@@ -125,6 +149,10 @@ time, which is what stops "switch to SVG mode" from orphaning everything already
   Same family as the note in `[[craft-plugin-gotchas]]`; concatenate instead.
 - **`Html::renderTagAttributes` normalises inline styles**, so an assertion on `color:#c00` fails
   against the emitted `color: #c00;`. Match the declaration, not the spacing.
+- **A denied GraphQL schema can answer `{"data":[]}` with no error** for a field it lacks. Assert
+  that the field's data is empty, not that an error came back.
+- **`new Entry()` has no field layout**, so `setFieldValue()` on it throws. Field-level checks need
+  a fixture entry type (`graphql.php` / `mcp.php` build one).
 - **`Gql::flushCaches()` between two queries in one process breaks the second** with "multiple
   types named QueryArgument" once the first schema could read entries: `QueryArgument` is a
   static singleton the flush does not reset. Run the no-access schema first, flush once, then
@@ -194,8 +222,9 @@ bold instead of linking to it.
 No local PHP on this Mac. Everything runs inside the plugin-testing container:
 
 ```sh
-docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/checks.php   # 112 checks
-docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/graphql.php  # 19 checks
+docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/checks.php   # 118 checks
+docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/graphql.php  # 31 checks
+docker exec -w /var/www/html ddev-plugin-testing-web php /var/www/craft-awesemo/tests/integration/mcp.php      # 19 checks, real `craft mcp/serve` over stdio
 docker exec ddev-plugin-testing-web bash -c 'find /var/www/craft-awesemo/src -name "*.php" -print0 | xargs -0 -n1 php -l'
 node --check src/web/assets/**/dist/*.js   # the JS has no build step and no test runner
 ```
